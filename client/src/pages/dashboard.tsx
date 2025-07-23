@@ -1,0 +1,188 @@
+import { useState, useEffect } from "react";
+import { AIChatInterface } from "@/components/ai-chat";
+import { FocusTimer } from "@/components/focus-timer";
+import { PictureInPictureTimer } from "@/components/picture-in-picture-timer";
+import { FocusBanner } from "@/components/focus-banner";
+import { TaskList } from "@/components/task-list";
+import { StatsSection } from "@/components/stats-section";
+import { Button } from "@/components/ui/button";
+import { Settings, Keyboard } from "lucide-react";
+import { useTasks } from "@/hooks/use-tasks";
+import { useTimer } from "@/hooks/use-timer";
+
+export default function Dashboard() {
+  const [showPiP, setShowPiP] = useState(false);
+  const { tasks, currentTask, setCurrentTask } = useTasks();
+  const { timeRemaining, isRunning, startTimer, pauseTimer, resetTimer } = useTimer();
+
+  // Global hotkey handler
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey && e.shiftKey && e.code === 'KeyF') {
+        e.preventDefault();
+        console.log('Global hotkey triggered: Cmd+Shift+F');
+        // Toggle main window visibility (would be handled by Tauri in production)
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const completedTasksToday = tasks.filter(task => 
+    task.completed && 
+    task.completedAt && 
+    new Date(task.completedAt).toDateString() === new Date().toDateString()
+  ).length;
+
+  const totalFocusTime = "3h 24m"; // This would be calculated from focus sessions
+  const productivityScore = Math.min(100, Math.round((completedTasksToday / Math.max(1, tasks.length)) * 100));
+
+  return (
+    <>
+      {/* Focus Banner */}
+      {currentTask && isRunning && (
+        <FocusBanner 
+          task={currentTask} 
+          timeRemaining={timeRemaining}
+          onPause={pauseTimer}
+          onComplete={() => {
+            // Mark task as completed
+            resetTimer();
+          }}
+        />
+      )}
+
+      {/* Menu Bar Simulation */}
+      <div className="fixed top-0 left-0 right-0 bg-navy-dark border-b border-navy-light px-4 py-2 flex items-center justify-between z-40">
+        <div className="flex items-center space-x-3">
+          <div className="w-6 h-6 bg-blue-grotto rounded-full flex items-center justify-center">
+            <span className="text-navy text-xs">🧠</span>
+          </div>
+          <span className="text-sm font-medium text-baby-blue">FocusFlow</span>
+        </div>
+        <div className="flex items-center space-x-4 text-sm">
+          <span className="text-blue-green">{currentTask?.title || "No active task"}</span>
+          <span className="font-mono text-baby-blue">{timeRemaining}</span>
+          <button 
+            className="text-baby-blue hover:text-blue-green transition-colors"
+            onClick={() => setShowPiP(!showPiP)}
+          >
+            ⧉
+          </button>
+        </div>
+      </div>
+
+      {/* Picture-in-Picture Timer */}
+      {showPiP && currentTask && (
+        <PictureInPictureTimer 
+          task={currentTask}
+          timeRemaining={timeRemaining}
+          onClose={() => setShowPiP(false)}
+        />
+      )}
+
+      <div className="pt-16 min-h-screen">
+        <div className="max-w-7xl mx-auto p-6">
+          
+          {/* Header */}
+          <div className="flex items-center justify-between mb-8">
+            <div>
+              <h1 className="text-3xl font-bold text-baby-blue">Good afternoon, Alex</h1>
+              <p className="text-blue-green mt-1">Ready to tackle your priorities?</p>
+            </div>
+            <div className="flex items-center space-x-4">
+              <Button variant="outline" className="glass-effect border-blue-grotto/30 text-blue-green hover:bg-blue-grotto/20">
+                <Settings className="w-4 h-4 mr-2" />
+                Settings
+              </Button>
+              <Button className="bg-blue-grotto text-navy hover:bg-blue-green">
+                <Keyboard className="w-4 h-4 mr-2" />
+                ⌘⇧F
+              </Button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            {/* AI Chat Interface */}
+            <div className="lg:col-span-2">
+              <AIChatInterface 
+                tasks={tasks}
+                onTaskSelected={setCurrentTask}
+                onStartTimer={startTimer}
+              />
+            </div>
+
+            {/* Focus Timer & Tasks */}
+            <div className="space-y-6">
+              <FocusTimer 
+                currentTask={currentTask}
+                timeRemaining={timeRemaining}
+                isRunning={isRunning}
+                onStart={startTimer}
+                onPause={pauseTimer}
+                onComplete={() => {
+                  // Mark task as completed
+                  resetTimer();
+                }}
+              />
+              
+              <TaskList 
+                tasks={tasks}
+                onTaskSelect={setCurrentTask}
+                currentTaskId={currentTask?.id}
+              />
+            </div>
+          </div>
+
+          {/* Stats & Insights */}
+          <StatsSection 
+            focusTime={totalFocusTime}
+            completedTasks={completedTasksToday}
+            productivityScore={productivityScore}
+          />
+
+          {/* Notifications Panel */}
+          <div className="mt-8 glass-effect rounded-xl shadow-lg p-6">
+            <h3 className="text-lg font-semibold text-baby-blue mb-4">Smart Notifications</h3>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between p-3 bg-navy-dark/10 rounded-lg backdrop-blur-sm">
+                <div className="flex items-center space-x-3">
+                  <span className="text-blue-green">🔔</span>
+                  <span className="text-baby-blue text-sm">15-minute check-in reminders</span>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" defaultChecked className="sr-only peer" />
+                  <div className="w-11 h-6 bg-navy-dark/50 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-grotto"></div>
+                </label>
+              </div>
+              
+              <div className="flex items-center justify-between p-3 bg-navy-dark/10 rounded-lg backdrop-blur-sm">
+                <div className="flex items-center space-x-3">
+                  <span className="text-blue-green">☀️</span>
+                  <span className="text-baby-blue text-sm">Morning planning prompt (9 AM)</span>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" defaultChecked className="sr-only peer" />
+                  <div className="w-11 h-6 bg-navy-dark/50 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-grotto"></div>
+                </label>
+              </div>
+              
+              <div className="flex items-center justify-between p-3 bg-navy-dark/10 rounded-lg backdrop-blur-sm">
+                <div className="flex items-center space-x-3">
+                  <span className="text-blue-green">🌙</span>
+                  <span className="text-baby-blue text-sm">End-of-day review (6 PM)</span>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" className="sr-only peer" />
+                  <div className="w-11 h-6 bg-navy-dark/50 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-grotto"></div>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

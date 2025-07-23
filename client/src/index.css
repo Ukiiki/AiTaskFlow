@@ -1,0 +1,149 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(0, 0%, 100%);
+  --foreground: hsl(20, 14.3%, 4.1%);
+  --muted: hsl(60, 4.8%, 95.9%);
+  --muted-foreground: hsl(25, 5.3%, 44.7%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(20, 14.3%, 4.1%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(20, 14.3%, 4.1%);
+  --border: hsl(20, 5.9%, 90%);
+  --input: hsl(20, 5.9%, 90%);
+  --primary: hsl(207, 90%, 54%);
+  --primary-foreground: hsl(211, 100%, 99%);
+  --secondary: hsl(60, 4.8%, 95.9%);
+  --secondary-foreground: hsl(24, 9.8%, 10%);
+  --accent: hsl(60, 4.8%, 95.9%);
+  --accent-foreground: hsl(24, 9.8%, 10%);
+  --destructive: hsl(0, 84.2%, 60.2%);
+  --destructive-foreground: hsl(60, 9.1%, 97.8%);
+  --ring: hsl(20, 14.3%, 4.1%);
+  --radius: 0.5rem;
+
+  /* Ocean Color Palette - New Calming Blues */
+  --navy: hsl(200, 48%, 26%); /* #05445E */
+  --navy-light: hsl(202, 48%, 35%);
+  --navy-dark: hsl(200, 52%, 20%);
+  --blue-grotto: hsl(194, 48%, 58%); /* #189AB4 */
+  --blue-green: hsl(174, 46%, 70%); /* #75E6DA */
+  --baby-blue: hsl(191, 87%, 95%); /* #D4F1F4 */
+}
+
+.dark {
+  --background: hsl(200, 48%, 26%);
+  --foreground: hsl(191, 87%, 95%);
+  --muted: hsl(202, 48%, 35%);
+  --muted-foreground: hsl(174, 46%, 70%);
+  --popover: hsl(202, 48%, 35%);
+  --popover-foreground: hsl(191, 87%, 95%);  
+  --card: hsl(202, 48%, 35%);
+  --card-foreground: hsl(191, 87%, 95%);
+  --border: hsl(194, 48%, 58%);
+  --input: hsl(200, 52%, 20%);
+  --primary: hsl(194, 48%, 58%);
+  --primary-foreground: hsl(200, 48%, 26%);
+  --secondary: hsl(200, 52%, 20%);
+  --secondary-foreground: hsl(191, 87%, 95%);
+  --accent: hsl(200, 52%, 20%);
+  --accent-foreground: hsl(191, 87%, 95%);
+  --destructive: hsl(0, 62.8%, 30.6%);
+  --destructive-foreground: hsl(191, 87%, 95%);
+  --ring: hsl(174, 46%, 70%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+    background: var(--navy);
+    color: var(--baby-blue);
+  }
+}
+
+@layer utilities {
+  .navy {
+    color: var(--navy);
+  }
+  .bg-navy {
+    background-color: var(--navy);
+  }
+  .navy-light {
+    color: var(--navy-light);
+  }
+  .bg-navy-light {
+    background-color: var(--navy-light);
+  }
+  .navy-dark {
+    color: var(--navy-dark);
+  }
+  .bg-navy-dark {
+    background-color: var(--navy-dark);
+  }
+  .blue-grotto {
+    color: var(--blue-grotto);
+  }
+  .bg-blue-grotto {
+    background-color: var(--blue-grotto);
+  }
+  .blue-green {
+    color: var(--blue-green);
+  }
+  .bg-blue-green {
+    background-color: var(--blue-green);
+  }
+  .baby-blue {
+    color: var(--baby-blue);
+  }
+  .bg-baby-blue {
+    background-color: var(--baby-blue);
+  }
+  
+  .liquid-timer {
+    background: linear-gradient(180deg, var(--blue-green) 0%, var(--blue-grotto) 100%);
+    transition: height 1s ease-out;
+  }
+  
+  .chat-gradient {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+  }
+  
+  .glass-effect {
+    background: rgba(212, 241, 244, 0.05);
+    backdrop-filter: blur(15px);
+    border: 1px solid rgba(212, 241, 244, 0.15);
+  }
+}
+
+@keyframes liquidDrain {
+  from { height: 100%; }
+  to { height: 0%; }
+}
+
+@keyframes pulseGlow {
+  from { box-shadow: 0 0 20px rgba(117, 230, 218, 0.3); }
+  to { box-shadow: 0 0 30px rgba(117, 230, 218, 0.6); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+.animate-liquid-drain {
+  animation: liquidDrain 45s linear infinite;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 2s ease-in-out infinite alternate;
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
