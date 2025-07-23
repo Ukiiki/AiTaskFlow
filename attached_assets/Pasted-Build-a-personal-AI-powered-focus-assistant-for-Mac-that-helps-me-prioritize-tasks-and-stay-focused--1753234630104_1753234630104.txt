@@ -1,0 +1,55 @@
+Build a personal AI-powered focus assistant for Mac that helps me prioritize tasks and stay focused.
+
+CORE REQUIREMENTS:
+1. AI Task Prioritizer
+   - Chat interface where I can ask "What should I work on next?"
+   - AI analyzes my task list considering: deadlines, importance ratings, time of day, energy required
+   - Explains reasoning for each suggestion
+   - Quick feedback buttons: "Started this" / "Skip because..." to train the AI
+
+2. Focus Timer System
+   - Display ONLY the current task's countdown timer
+   - Default 45-minute work intervals
+   - Automatic start when task selected
+   - Subtle completion sound
+   - No other tasks visible during focus time
+
+3. Always-On-Top Red Banner
+   - Bright red floating window that stays above all other apps
+   - Shows: "FOCUS: [Current Task Name] - [Time Remaining]"
+   - Draggable to any corner
+   - Semi-transparent click-through except for controls
+   - Pause/Complete buttons
+
+4. Smart Notifications
+   - 15-minute check-ins: "Still working on [task]?"
+   - Break reminders between tasks
+   - Morning planning prompt at 9 AM
+   - End-of-day review at 6 PM
+
+TECHNICAL REQUIREMENTS:
+- Frontend: React with TypeScript, Tailwind CSS, Framer Motion
+- Backend: Supabase for auth/database/realtime sync
+- Desktop: Tauri app with native macOS menu bar integration
+- AI: Anthropic Claude API for prioritization logic
+- Database schema: tasks (id, title, description, priority, deadline, completed, feedback_history)
+- Global hotkey: Cmd+Shift+F to show/hide main window
+- Menu bar icon with current task and timer
+
+USER EXPERIENCE:
+- Minimal, distraction-free interface
+- Dark mode by default
+- Keyboard shortcuts for everything
+- Instant sync between devices
+- Works offline with sync when connected
+
+UNIQUE FEATURES:
+1. AI learns from my feedback over time
+2. Considers my calendar for realistic suggestions
+3. Tracks patterns: "You usually procrastinate on X after lunch"
+4. Adjustable aggressiveness of notifications
+5. "Why this task?" explanations from AI
+
+The app should feel like a strict but caring assistant that knows my work style and keeps me accountable. It should be impossible to ignore when I'm supposed to be focused.
+
+Include sample data with realistic tasks across different categories (work, personal, creative projects) to demonstrate the prioritization system.
