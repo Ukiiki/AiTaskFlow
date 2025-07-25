@@ -88,7 +88,7 @@ export default function Dashboard() {
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h1 className="text-3xl font-bold text-baby-blue">Good afternoon, Alex</h1>
+              <h1 className="text-3xl font-bold text-baby-blue">Good afternoon, Chris</h1>
               <p className="text-blue-green mt-1">Ready to tackle your priorities?</p>
             </div>
             <div className="flex items-center space-x-4">
