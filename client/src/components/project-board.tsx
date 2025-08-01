@@ -117,19 +117,22 @@ export function ProjectBoard({ onProjectSelected }: ProjectBoardProps) {
     return priorityOrder[b.priority as keyof typeof priorityOrder] - priorityOrder[a.priority as keyof typeof priorityOrder];
   });
 
+  // Show only the most urgent projects for dashboard view
+  const dashboardProjects = sortedProjects.slice(0, 4);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-baby-blue">Project Board</h2>
-          <p className="text-blue-green text-sm">Track your bigger goals and milestones</p>
+          <h2 className="text-xl font-bold text-baby-blue">What's Next</h2>
+          <p className="text-blue-green text-sm">Your top priorities, sorted by urgency</p>
         </div>
         
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-blue-grotto text-navy hover:bg-blue-green">
+            <Button size="sm" className="bg-blue-grotto text-navy hover:bg-blue-green">
               <Plus className="w-4 h-4 mr-2" />
-              New Project
+              Add Project
             </Button>
           </DialogTrigger>
           <DialogContent className="glass-effect border-blue-grotto/30">
@@ -185,41 +188,42 @@ export function ProjectBoard({ onProjectSelected }: ProjectBoardProps) {
         </Dialog>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {sortedProjects.map((project) => (
-          <Card 
+      {/* Vertical Stack - Dashboard Style */}
+      <div className="space-y-3">
+        {dashboardProjects.map((project, index) => (
+          <div 
             key={project.id} 
-            className={`glass-effect border-2 cursor-pointer transition-all duration-200 hover:scale-105 ${
+            className={`glass-effect rounded-lg p-4 border-l-4 cursor-pointer transition-all duration-200 hover:scale-[1.02] ${
               isUrgent(project.deadline, project.priority) 
-                ? 'border-red-400/50 shadow-red-400/20 shadow-lg' 
-                : 'border-blue-grotto/30'
+                ? 'border-red-400 bg-red-400/10 shadow-red-400/20 shadow-lg' 
+                : 'border-blue-grotto bg-blue-grotto/5'
             }`}
-            style={{ borderLeftColor: project.color || "#189AB4", borderLeftWidth: "4px" }}
             onClick={() => onProjectSelected?.(project)}
           >
-            <CardHeader className="pb-3">
-              <div className="flex items-start justify-between">
-                <CardTitle className="text-baby-blue text-lg leading-tight">{project.title}</CardTitle>
-                {isUrgent(project.deadline, project.priority) && (
-                  <Flag className="w-4 h-4 text-red-400 flex-shrink-0 ml-2" />
+            <div className="flex items-center justify-between">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center space-x-2 mb-1">
+                  <Badge className={STATUS_COLORS[project.status as keyof typeof STATUS_COLORS]}>
+                    {project.status.replace('_', ' ')}
+                  </Badge>
+                  <Badge className={PRIORITY_COLORS[project.priority as keyof typeof PRIORITY_COLORS]}>
+                    {project.priority}
+                  </Badge>
+                  {isUrgent(project.deadline, project.priority) && (
+                    <Flag className="w-3 h-3 text-red-400 animate-pulse" />
+                  )}
+                </div>
+                
+                <h3 className="text-base font-semibold text-baby-blue mb-1 truncate group-hover:text-white transition-colors">
+                  {project.title}
+                </h3>
+                
+                {project.description && (
+                  <p className="text-blue-green text-sm line-clamp-1 mb-2">
+                    {project.description}
+                  </p>
                 )}
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <Badge className={PRIORITY_COLORS[project.priority as keyof typeof PRIORITY_COLORS]}>
-                  {project.priority}
-                </Badge>
-                <Badge className={STATUS_COLORS[project.status as keyof typeof STATUS_COLORS]}>
-                  {project.status.replace('_', ' ')}
-                </Badge>
-              </div>
-            </CardHeader>
-            
-            <CardContent className="pt-0">
-              {project.description && (
-                <p className="text-blue-green text-sm mb-3 line-clamp-2">{project.description}</p>
-              )}
-              
-              <div className="space-y-2">
+                
                 {project.deadline && (
                   <div className="flex items-center text-xs text-blue-green">
                     <CalendarIcon className="w-3 h-3 mr-1" />
@@ -229,36 +233,42 @@ export function ProjectBoard({ onProjectSelected }: ProjectBoardProps) {
                   </div>
                 )}
                 
-                <div className="flex items-center justify-between">
-                  <Button 
-                    size="sm" 
-                    variant="outline"
-                    className="border-blue-grotto/30 text-blue-grotto hover:bg-blue-grotto/20"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      updateProjectMutation.mutate({
-                        id: project.id,
-                        updates: { 
-                          status: project.status === "not_started" ? "in_progress" : 
-                                 project.status === "in_progress" ? "completed" : "in_progress"
-                        }
-                      });
-                    }}
-                  >
-                    {project.status === "not_started" ? "Start" : 
-                     project.status === "in_progress" ? "Complete" : "Reopen"}
-                  </Button>
-                  
-                  <div className="flex items-center text-xs text-blue-green">
-                    <Target className="w-3 h-3 mr-1" />
-                    <span>Goal</span>
-                  </div>
-                </div>
+
               </div>
-            </CardContent>
-          </Card>
+
+              {/* Compact Action Buttons */}
+              <div className="flex items-center space-x-1 ml-4">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    updateProjectMutation.mutate({
+                      id: project.id,
+                      updates: { 
+                        status: project.status === 'not_started' ? 'in_progress' : 
+                               project.status === 'in_progress' ? 'completed' : 'not_started'
+                      }
+                    });
+                  }}
+                  className="text-blue-grotto hover:bg-blue-grotto/20 text-xs px-2"
+                >
+                  {project.status === 'completed' ? 'Restart' : 
+                   project.status === 'in_progress' ? 'Complete' : 'Start'}
+                </Button>
+              </div>
+            </div>
+          </div>
         ))}
         
+        {sortedProjects.length > 4 && (
+          <div className="text-center py-2">
+            <p className="text-xs text-blue-green/70">
+              Showing top 4 urgent projects • {sortedProjects.length - 4} more in backlog
+            </p>
+          </div>
+        )}
+
         {projects.length === 0 && (
           <div className="col-span-full text-center py-12">
             <Target className="w-16 h-16 text-blue-grotto/50 mx-auto mb-4" />
