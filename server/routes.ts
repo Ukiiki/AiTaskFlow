@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertTaskSchema, insertChatMessageSchema } from "@shared/schema";
-import { prioritizeTasks } from "../client/src/lib/ai-service";
+import { prioritizeTasks } from "./ai-service";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const DEFAULT_USER_ID = 1; // For demo purposes
