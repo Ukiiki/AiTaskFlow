@@ -11,7 +11,7 @@ Follow these instructions when using this blueprint:
 const DEFAULT_MODEL_STR = "gpt-4o";
 
 const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
+  apiKey: process.env.OPENAI_API_KEY || 'placeholder',
 });
 
 export interface TaskPrioritizationRequest {
@@ -62,6 +62,16 @@ User question: ${request.userMessage}
 Please recommend which task I should focus on next and explain why. Be specific and encouraging.`;
 
   try {
+    if (!process.env.OPENAI_API_KEY) {
+      return {
+        recommendedTask: {
+          id: request.tasks[0]?.id || 1,
+          reasoning: ["OpenAI API key not configured"]
+        },
+        response: "Hi! I'm SOL, your AI assistant. I need an OpenAI API key to provide personalized recommendations. For now, I'd suggest focusing on your highest priority tasks or those with approaching deadlines."
+      };
+    }
+
     const response = await openai.chat.completions.create({
       model: DEFAULT_MODEL_STR,
       messages: [
@@ -99,6 +109,14 @@ Please recommend which task I should focus on next and explain why. Be specific 
 
 export async function generateTaskSuggestions(userInput: string): Promise<string[]> {
   try {
+    if (!process.env.OPENAI_API_KEY) {
+      return [
+        "Configure OpenAI API key for task suggestions",
+        "Review current project priorities",
+        "Set up focus session for most important task"
+      ];
+    }
+
     const response = await openai.chat.completions.create({
       model: DEFAULT_MODEL_STR,
       messages: [{

@@ -6,7 +6,10 @@ This is a personal AI-powered focus assistant designed for Mac that helps users 
 
 ## User Preferences
 
-Preferred communication style: Simple, everyday language.
+- **Communication style**: Simple, everyday language
+- **Voice Input**: Uses Wispr Flow for voice-to-text input (4x faster than typing)
+- **Browser**: Primarily uses Chrome, optimized for Chrome compatibility
+- **AI Assistant**: ChatGPT "SOL" with text-to-speech responses for natural conversation
 
 ## System Architecture
 
@@ -31,7 +34,7 @@ The application follows a full-stack architecture with a clear separation betwee
 - **Target Platform**: macOS desktop application (designed for future Tauri integration)
 - **Menu Bar**: Native macOS menu bar integration planned
 - **Global Shortcuts**: Cmd+Shift+F hotkey support
-- **Voice Commands**: Browser-based speech recognition for hands-free task/project creation
+- **Voice Integration**: Optimized for Wispr Flow voice input, with experimental wake word support ("Hey Flow", "Flow Flow")
 
 ## Key Components
 

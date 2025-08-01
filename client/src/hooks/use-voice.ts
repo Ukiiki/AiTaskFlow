@@ -69,7 +69,7 @@ export function useVoiceRecognition(): VoiceRecognitionHook {
       setIsSupported(true);
       
       const recognition = new SpeechRecognition();
-      recognition.continuous = false;
+      recognition.continuous = true; // Keep listening for wake words
       recognition.interimResults = true;
       recognition.lang = 'en-US';
 
@@ -78,7 +78,7 @@ export function useVoiceRecognition(): VoiceRecognitionHook {
         setError(null);
       };
 
-      recognition.onresult = (event) => {
+      recognition.onresult = (event: any) => {
         let finalTranscript = '';
         let interimTranscript = '';
 
@@ -91,14 +91,28 @@ export function useVoiceRecognition(): VoiceRecognitionHook {
           }
         }
 
-        setTranscript(finalTranscript || interimTranscript);
+        const fullTranscript = finalTranscript || interimTranscript;
+        setTranscript(fullTranscript);
+
+        // Check for wake words
+        if (fullTranscript.toLowerCase().includes('hey flow') || 
+            fullTranscript.toLowerCase().includes('flow flow')) {
+          // Wake word detected, continue listening for the actual command
+          setTranscript('Wake word detected. Listening for command...');
+        }
       };
 
       recognition.onend = () => {
         setIsListening(false);
+        // Auto-restart for continuous wake word detection
+        if (recognitionRef.current) {
+          setTimeout(() => {
+            recognitionRef.current?.start();
+          }, 100);
+        }
       };
 
-      recognition.onerror = (event) => {
+      recognition.onerror = (event: any) => {
         setError(`Voice recognition error: ${event.error}`);
         setIsListening(false);
       };

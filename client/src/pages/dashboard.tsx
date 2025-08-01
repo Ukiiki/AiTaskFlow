@@ -118,7 +118,15 @@ export default function Dashboard() {
           {/* Voice Command Panel */}
           {showVoice && (
             <div className="mb-8 glass-effect rounded-xl shadow-lg p-6">
-              <h3 className="text-lg font-semibold text-baby-blue mb-4">Voice Commands</h3>
+              <h3 className="text-lg font-semibold text-baby-blue mb-4">Voice Wake Words</h3>
+              <div className="mb-4 p-3 bg-blue-grotto/10 rounded-lg">
+                <p className="text-sm text-blue-green mb-2">
+                  <strong>Recommended:</strong> Use Wispr Flow for voice input in any text field
+                </p>
+                <p className="text-xs text-blue-green/70">
+                  Wake words are experimental. Wispr Flow provides better accuracy and works everywhere.
+                </p>
+              </div>
               <VoiceCommand onChat={(message) => {
                 // This would integrate with the AI chat
                 console.log('Voice chat:', message);

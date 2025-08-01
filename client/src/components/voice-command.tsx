@@ -14,6 +14,7 @@ interface VoiceCommandProps {
 
 export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
   const [lastCommand, setLastCommand] = useState<string>('');
+  const [wakeWordMode, setWakeWordMode] = useState(false);
   const { isListening, isSupported, transcript, startListening, stopListening, error } = useVoiceRecognition();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -47,9 +48,23 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
   });
 
   useEffect(() => {
-    if (transcript && !isListening) {
-      const command = parseVoiceCommand(transcript);
-      setLastCommand(transcript);
+    if (transcript) {
+      // Check for wake words first
+      if (transcript.toLowerCase().includes('hey flow') || 
+          transcript.toLowerCase().includes('flow flow')) {
+        setWakeWordMode(true);
+        toast({
+          title: "Wake word detected",
+          description: "Listening for your command...",
+        });
+        return;
+      }
+
+      // Process commands when not in listening mode or after wake word
+      if (!isListening || wakeWordMode) {
+        const command = parseVoiceCommand(transcript);
+        setLastCommand(transcript);
+        setWakeWordMode(false);
 
       switch (command.type) {
         case 'project':
@@ -91,7 +106,8 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
           break;
       }
     }
-  }, [transcript, isListening]);
+    }
+  }, [transcript, isListening, wakeWordMode]);
 
   if (!isSupported) {
     return null;
@@ -101,32 +117,32 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
     <div className={`space-y-3 ${className}`}>
       <div className="flex items-center gap-3">
         <Button
-          onClick={isListening ? stopListening : startListening}
-          variant={isListening ? "destructive" : "outline"}
+          onClick={wakeWordMode ? stopListening : startListening}
+          variant={wakeWordMode ? "destructive" : "outline"}
           size="sm"
           className={`glass-effect border-blue-grotto/30 ${
-            isListening 
+            wakeWordMode 
               ? 'bg-red-500/20 border-red-400 text-red-400 animate-pulse' 
               : 'text-blue-grotto hover:bg-blue-grotto/20'
           }`}
         >
-          {isListening ? (
+          {wakeWordMode ? (
             <>
               <MicOff className="w-4 h-4 mr-2" />
-              Listening...
+              Stop Wake Word
             </>
           ) : (
             <>
               <Mic className="w-4 h-4 mr-2" />
-              Voice Command
+              Enable Wake Word
             </>
           )}
         </Button>
 
-        {isListening && (
+        {wakeWordMode && (
           <Badge className="bg-blue-grotto/20 text-blue-grotto border-blue-grotto animate-pulse">
             <Volume2 className="w-3 h-3 mr-1" />
-            Listening
+            Say "Hey Flow" or "Flow Flow"
           </Badge>
         )}
       </div>
@@ -153,13 +169,15 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
       )}
 
       <div className="text-xs text-blue-green">
-        <div className="mb-1">Try saying:</div>
+        <div className="mb-1">Wake word usage:</div>
         <ul className="space-y-1 pl-2">
-          <li>• "Add project: Website redesign"</li>
-          <li>• "Create task: Call dentist high priority"</li>
-          <li>• "New project: Kitchen remodel due next week"</li>
-          <li>• "What should I work on next?"</li>
+          <li>• "Hey Flow, add project: Website redesign"</li>
+          <li>• "Flow Flow, create task: Call dentist"</li>
+          <li>• "Hey Flow, what should I work on next?"</li>
         </ul>
+        <div className="mt-2 text-xs text-blue-green/70">
+          Or use Wispr Flow with any text input field
+        </div>
       </div>
     </div>
   );
