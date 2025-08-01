@@ -31,6 +31,7 @@ The application follows a full-stack architecture with a clear separation betwee
 - **Target Platform**: macOS desktop application (designed for future Tauri integration)
 - **Menu Bar**: Native macOS menu bar integration planned
 - **Global Shortcuts**: Cmd+Shift+F hotkey support
+- **Voice Commands**: Browser-based speech recognition for hands-free task/project creation
 
 ## Key Components
 
@@ -49,6 +50,13 @@ The application follows a full-stack architecture with a clear separation betwee
 - **CRUD Operations**: Full task management with priority levels, deadlines, and categories
 - **Task Properties**: Title, description, priority (low/medium/high), deadline, energy required, estimated duration
 - **Feedback System**: Task completion feedback to train AI recommendations
+- **Voice Creation**: "Add task: Call dentist high priority due tomorrow"
+
+### Project Management
+- **Project Board**: Visual board with bigger goals and milestones
+- **Smart Sorting**: Automatically prioritizes by urgency (approaching deadlines + high priority)
+- **Status Tracking**: not_started → in_progress → completed workflow
+- **Voice Creation**: "Create project: Kitchen remodel due next week"
 
 ### User Interface Components
 - **Dashboard**: Main interface with AI chat, timer, and task list

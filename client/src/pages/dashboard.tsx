@@ -6,14 +6,16 @@ import { FocusBanner } from "@/components/focus-banner";
 import { TaskList } from "@/components/task-list";
 import { StatsSection } from "@/components/stats-section";
 import { ProjectBoard } from "@/components/project-board";
+import { VoiceCommand } from "@/components/voice-command";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, Keyboard } from "lucide-react";
+import { Settings, Keyboard, Mic } from "lucide-react";
 import { useTasks } from "@/hooks/use-tasks";
 import { useTimer } from "@/hooks/use-timer";
 
 export default function Dashboard() {
   const [showPiP, setShowPiP] = useState(false);
+  const [showVoice, setShowVoice] = useState(false);
   const { tasks, currentTask, setCurrentTask } = useTasks();
   const { timeRemaining, isRunning, startTimer, pauseTimer, resetTimer } = useTimer();
 
@@ -94,6 +96,14 @@ export default function Dashboard() {
               <p className="text-blue-green mt-1">Ready to tackle your priorities?</p>
             </div>
             <div className="flex items-center space-x-4">
+              <Button 
+                variant="outline" 
+                onClick={() => setShowVoice(!showVoice)}
+                className="glass-effect border-blue-grotto/30 text-blue-green hover:bg-blue-grotto/20"
+              >
+                <Mic className="w-4 h-4 mr-2" />
+                Voice
+              </Button>
               <Button variant="outline" className="glass-effect border-blue-grotto/30 text-blue-green hover:bg-blue-grotto/20">
                 <Settings className="w-4 h-4 mr-2" />
                 Settings
@@ -104,6 +114,17 @@ export default function Dashboard() {
               </Button>
             </div>
           </div>
+
+          {/* Voice Command Panel */}
+          {showVoice && (
+            <div className="mb-8 glass-effect rounded-xl shadow-lg p-6">
+              <h3 className="text-lg font-semibold text-baby-blue mb-4">Voice Commands</h3>
+              <VoiceCommand onChat={(message) => {
+                // This would integrate with the AI chat
+                console.log('Voice chat:', message);
+              }} />
+            </div>
+          )}
 
           {/* Main Content */}
           <Tabs defaultValue="dashboard" className="w-full">
