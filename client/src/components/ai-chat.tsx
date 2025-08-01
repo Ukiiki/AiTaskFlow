@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Send, Bot, User } from "lucide-react";
+import { Send, Bot, User, Volume2, VolumeX } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { useTextToSpeech } from "@/hooks/use-text-to-speech";
 import type { Task, ChatMessage } from "@shared/schema";
 
 interface AIChatInterfaceProps {
@@ -15,7 +16,9 @@ interface AIChatInterfaceProps {
 
 export function AIChatInterface({ tasks, onTaskSelected, onStartTimer }: AIChatInterfaceProps) {
   const [message, setMessage] = useState("");
+  const [autoSpeak, setAutoSpeak] = useState(true);
   const queryClient = useQueryClient();
+  const { speak, stop, isSupported: ttsSupported, isSpeaking } = useTextToSpeech();
 
   const { data: chatHistory = [] } = useQuery<ChatMessage[]>({
     queryKey: ["/api/chat/messages"],
@@ -26,9 +29,14 @@ export function AIChatInterface({ tasks, onTaskSelected, onStartTimer }: AIChatI
       const response = await apiRequest("POST", "/api/chat/send", { content });
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
       setMessage("");
+      
+      // Auto-speak SOL's response if enabled
+      if (autoSpeak && ttsSupported && data.assistantMessage?.content) {
+        speak(data.assistantMessage.content);
+      }
     },
   });
 
@@ -59,10 +67,21 @@ export function AIChatInterface({ tasks, onTaskSelected, onStartTimer }: AIChatI
           <div className="w-10 h-10 bg-blue-grotto/20 rounded-full flex items-center justify-center">
             <Bot className="w-5 h-5 text-blue-grotto" />
           </div>
-          <div>
-            <h2 className="text-xl font-semibold text-baby-blue">AI Prioritizer</h2>
-            <p className="text-blue-green text-sm">Ask me what to work on next</p>
+          <div className="flex-1">
+            <h2 className="text-xl font-semibold text-baby-blue">SOL Assistant</h2>
+            <p className="text-blue-green text-sm">Your AI focus companion</p>
           </div>
+          
+          {ttsSupported && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setAutoSpeak(!autoSpeak)}
+              className={`${autoSpeak ? 'text-blue-grotto' : 'text-gray-400'} hover:bg-blue-grotto/20`}
+            >
+              {autoSpeak ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            </Button>
+          )}
         </div>
       </div>
       
@@ -72,7 +91,7 @@ export function AIChatInterface({ tasks, onTaskSelected, onStartTimer }: AIChatI
             <div className="text-center py-8">
               <Bot className="w-12 h-12 text-blue-grotto mx-auto mb-4" />
               <p className="text-blue-green text-sm">
-                Ask me about your task priorities. I'll analyze your deadlines, energy levels, and work patterns to help you focus on what matters most.
+                Hi! I'm SOL, your AI focus assistant. Ask me about your task priorities and I'll help you decide what to work on next. I can speak my responses too!
               </p>
             </div>
           )}
@@ -93,7 +112,20 @@ export function AIChatInterface({ tasks, onTaskSelected, onStartTimer }: AIChatI
                   ? 'bg-blue-green/10 border border-blue-green/20' 
                   : 'bg-navy-dark/50 border border-blue-grotto/20'
               }`}>
-                <p className="text-baby-blue text-sm whitespace-pre-wrap">{msg.content}</p>
+                <div className="flex items-start justify-between">
+                  <p className="text-baby-blue text-sm whitespace-pre-wrap flex-1">{msg.content}</p>
+                  
+                  {msg.role === 'assistant' && ttsSupported && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => isSpeaking ? stop() : speak(msg.content)}
+                      className="ml-2 flex-shrink-0 text-blue-grotto hover:bg-blue-grotto/20"
+                    >
+                      {isSpeaking ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
+                    </Button>
+                  )}
+                </div>
                 
                 {msg.role === 'assistant' && msg.content.includes('quarterly report') && (
                   <div className="flex space-x-2 mt-3">
