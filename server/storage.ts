@@ -67,8 +67,8 @@ export class MemStorage implements IStorage {
     // Create default user
     const defaultUser: User = {
       id: 1,
-      username: "alex",
-      password: "password",
+      username: "chris",
+      password: "password", 
       createdAt: new Date(),
     };
     this.users.set(1, defaultUser);
@@ -208,6 +208,7 @@ export class MemStorage implements IStorage {
       completedAt: null,
       feedbackHistory: taskData.feedbackHistory || [],
       createdAt: new Date(),
+
     };
     this.tasks.set(id, task);
     return task;
@@ -256,6 +257,7 @@ export class MemStorage implements IStorage {
       completedSuccessfully: false,
       durationMinutes: null,
       pausedCount: 0,
+      taskId: sessionData.taskId || null,
     };
     this.focusSessions.set(id, session);
     return session;
@@ -300,4 +302,7 @@ export class MemStorage implements IStorage {
   }
 }
 
+import { DatabaseStorage } from "./database";
+
+// Use memory storage for now until database connection is fixed
 export const storage = new MemStorage();
