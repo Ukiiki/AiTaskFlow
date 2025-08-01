@@ -1,11 +1,14 @@
 import { 
   users, 
+  projects,
   tasks, 
   chatMessages, 
   focusSessions, 
   userPreferences,
   type User, 
   type InsertUser,
+  type Project,
+  type InsertProject,
   type Task,
   type InsertTask,
   type ChatMessage,
@@ -22,8 +25,16 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
 
+  // Project operations
+  getProjects(userId: number): Promise<Project[]>;
+  getProject(id: number): Promise<Project | undefined>;
+  createProject(project: InsertProject & { userId: number }): Promise<Project>;
+  updateProject(id: number, updates: Partial<Project>): Promise<Project | undefined>;
+  deleteProject(id: number): Promise<boolean>;
+
   // Task operations
   getTasks(userId: number): Promise<Task[]>;
+  getTasksByProject(projectId: number): Promise<Task[]>;
   getTask(id: number): Promise<Task | undefined>;
   createTask(task: InsertTask & { userId: number }): Promise<Task>;
   updateTask(id: number, updates: Partial<Task>): Promise<Task | undefined>;
@@ -45,6 +56,7 @@ export interface IStorage {
 
 export class MemStorage implements IStorage {
   private users: Map<number, User>;
+  private projects: Map<number, Project>;
   private tasks: Map<number, Task>;
   private chatMessages: Map<number, ChatMessage>;
   private focusSessions: Map<number, FocusSession>;
@@ -53,6 +65,7 @@ export class MemStorage implements IStorage {
 
   constructor() {
     this.users = new Map();
+    this.projects = new Map();
     this.tasks = new Map();
     this.chatMessages = new Map();
     this.focusSessions = new Map();
@@ -73,11 +86,57 @@ export class MemStorage implements IStorage {
     };
     this.users.set(1, defaultUser);
 
-    // Create sample tasks
-    const sampleTasks: Task[] = [
+    // Create sample projects
+    const sampleProjects: Project[] = [
       {
         id: 1,
         userId: 1,
+        title: "Q4 Business Review",
+        description: "Complete quarterly analysis and planning for next quarter",
+        priority: "high",
+        deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+        completed: false,
+        completedAt: null,
+        status: "in_progress",
+        color: "#FF6B6B",
+        createdAt: new Date(),
+      },
+      {
+        id: 2,
+        userId: 1,
+        title: "Website Redesign",
+        description: "Update portfolio website with new projects and improved design",
+        priority: "medium",
+        deadline: null,
+        completed: false,
+        completedAt: null,
+        status: "not_started",
+        color: "#4ECDC4",
+        createdAt: new Date(),
+      },
+      {
+        id: 3,
+        userId: 1,
+        title: "Personal Organization",
+        description: "Organize personal life and plan upcoming activities",
+        priority: "low",
+        deadline: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+        completed: false,
+        completedAt: null,
+        status: "not_started",
+        color: "#95E1D3",
+        createdAt: new Date(),
+      },
+    ];
+
+    sampleProjects.forEach(project => this.projects.set(project.id, project));
+
+    // Create sample tasks
+    const sampleTasks: Task[] = [
+      {
+        id: 4,
+        userId: 1,
+        projectId: 1,
         title: "Finish quarterly report",
         description: "Complete Q4 business review and financial analysis",
         priority: "high",
@@ -91,8 +150,9 @@ export class MemStorage implements IStorage {
         createdAt: new Date(),
       },
       {
-        id: 2,
+        id: 5,
         userId: 1,
+        projectId: 1,
         title: "Review design mockups",
         description: "Provide feedback on new UI designs",
         priority: "high",
@@ -106,8 +166,9 @@ export class MemStorage implements IStorage {
         createdAt: new Date(),
       },
       {
-        id: 3,
+        id: 6,
         userId: 1,
+        projectId: 3,
         title: "Plan weekend trip",
         description: "Research and book accommodation for next weekend",
         priority: "medium",
@@ -121,8 +182,9 @@ export class MemStorage implements IStorage {
         createdAt: new Date(),
       },
       {
-        id: 4,
+        id: 7,
         userId: 1,
+        projectId: 2,
         title: "Update portfolio website",
         description: "Add recent projects and refresh design",
         priority: "low",
@@ -136,8 +198,9 @@ export class MemStorage implements IStorage {
         createdAt: new Date(),
       },
       {
-        id: 5,
+        id: 8,
         userId: 1,
+        projectId: 1,
         title: "Client presentation prep",
         description: "Prepare slides for Friday's client meeting",
         priority: "high",
@@ -167,7 +230,7 @@ export class MemStorage implements IStorage {
     };
     this.userPreferences.set(1, defaultPreferences);
 
-    this.currentId = 6; // Start IDs after sample data
+    this.currentId = 10; // Start IDs after sample data
   }
 
   async getUser(id: number): Promise<User | undefined> {
@@ -191,8 +254,51 @@ export class MemStorage implements IStorage {
     return user;
   }
 
+  // Project operations
+  async getProjects(userId: number): Promise<Project[]> {
+    return Array.from(this.projects.values()).filter(project => project.userId === userId);
+  }
+
+  async getProject(id: number): Promise<Project | undefined> {
+    return this.projects.get(id);
+  }
+
+  async createProject(projectData: InsertProject & { userId: number }): Promise<Project> {
+    const id = this.currentId++;
+    const project: Project = {
+      ...projectData,
+      id,
+      completed: false,
+      completedAt: null,
+      status: projectData.status || "not_started",
+      color: projectData.color || "#189AB4",
+      description: projectData.description || null,
+      priority: projectData.priority || "medium",
+      createdAt: new Date(),
+    };
+    this.projects.set(id, project);
+    return project;
+  }
+
+  async updateProject(id: number, updates: Partial<Project>): Promise<Project | undefined> {
+    const project = this.projects.get(id);
+    if (!project) return undefined;
+
+    const updatedProject = { ...project, ...updates };
+    this.projects.set(id, updatedProject);
+    return updatedProject;
+  }
+
+  async deleteProject(id: number): Promise<boolean> {
+    return this.projects.delete(id);
+  }
+
   async getTasks(userId: number): Promise<Task[]> {
     return Array.from(this.tasks.values()).filter(task => task.userId === userId);
+  }
+
+  async getTasksByProject(projectId: number): Promise<Task[]> {
+    return Array.from(this.tasks.values()).filter(task => task.projectId === projectId);
   }
 
   async getTask(id: number): Promise<Task | undefined> {
@@ -207,8 +313,9 @@ export class MemStorage implements IStorage {
       completed: false,
       completedAt: null,
       feedbackHistory: taskData.feedbackHistory || [],
+      description: taskData.description || null,
+      priority: taskData.priority || "medium",
       createdAt: new Date(),
-
     };
     this.tasks.set(id, task);
     return task;

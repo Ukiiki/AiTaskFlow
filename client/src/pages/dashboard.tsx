@@ -5,7 +5,9 @@ import { PictureInPictureTimer } from "@/components/picture-in-picture-timer";
 import { FocusBanner } from "@/components/focus-banner";
 import { TaskList } from "@/components/task-list";
 import { StatsSection } from "@/components/stats-section";
+import { ProjectBoard } from "@/components/project-board";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Settings, Keyboard } from "lucide-react";
 import { useTasks } from "@/hooks/use-tasks";
 import { useTimer } from "@/hooks/use-timer";
@@ -103,38 +105,52 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Main Content */}
+          <Tabs defaultValue="dashboard" className="w-full">
+            <TabsList className="glass-effect border-blue-grotto/30 mb-8">
+              <TabsTrigger value="dashboard" className="data-[state=active]:bg-blue-grotto/20">Dashboard</TabsTrigger>
+              <TabsTrigger value="projects" className="data-[state=active]:bg-blue-grotto/20">Project Board</TabsTrigger>
+            </TabsList>
             
-            {/* AI Chat Interface */}
-            <div className="lg:col-span-2">
-              <AIChatInterface 
-                tasks={tasks}
-                onTaskSelected={setCurrentTask}
-                onStartTimer={startTimer}
-              />
-            </div>
+            <TabsContent value="dashboard">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                
+                {/* AI Chat Interface */}
+                <div className="lg:col-span-2">
+                  <AIChatInterface 
+                    tasks={tasks}
+                    onTaskSelected={setCurrentTask}
+                    onStartTimer={startTimer}
+                  />
+                </div>
 
-            {/* Focus Timer & Tasks */}
-            <div className="space-y-6">
-              <FocusTimer 
-                currentTask={currentTask}
-                timeRemaining={timeRemaining}
-                isRunning={isRunning}
-                onStart={startTimer}
-                onPause={pauseTimer}
-                onComplete={() => {
-                  // Mark task as completed
-                  resetTimer();
-                }}
-              />
-              
-              <TaskList 
-                tasks={tasks}
-                onTaskSelect={setCurrentTask}
-                currentTaskId={currentTask?.id}
-              />
-            </div>
-          </div>
+                {/* Focus Timer & Tasks */}
+                <div className="space-y-6">
+                  <FocusTimer 
+                    currentTask={currentTask}
+                    timeRemaining={timeRemaining}
+                    isRunning={isRunning}
+                    onStart={startTimer}
+                    onPause={pauseTimer}
+                    onComplete={() => {
+                      // Mark task as completed
+                      resetTimer();
+                    }}
+                  />
+                  
+                  <TaskList 
+                    tasks={tasks}
+                    onTaskSelect={setCurrentTask}
+                    currentTaskId={currentTask?.id}
+                  />
+                </div>
+              </div>
+            </TabsContent>
+            
+            <TabsContent value="projects">
+              <ProjectBoard />
+            </TabsContent>
+          </Tabs>
 
           {/* Stats & Insights */}
           <StatsSection 

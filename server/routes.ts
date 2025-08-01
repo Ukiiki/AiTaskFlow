@@ -1,11 +1,67 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertTaskSchema, insertChatMessageSchema } from "@shared/schema";
+import { insertProjectSchema, insertTaskSchema, insertChatMessageSchema } from "@shared/schema";
 import { prioritizeTasks } from "./ai-service";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const DEFAULT_USER_ID = 1; // For demo purposes
+
+  // Project routes
+  app.get("/api/projects", async (req, res) => {
+    try {
+      const projects = await storage.getProjects(DEFAULT_USER_ID);
+      res.json(projects);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch projects" });
+    }
+  });
+
+  app.post("/api/projects", async (req, res) => {
+    try {
+      const validatedData = insertProjectSchema.parse(req.body);
+      const project = await storage.createProject({
+        ...validatedData,
+        userId: DEFAULT_USER_ID,
+      });
+      res.json(project);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid project data" });
+    }
+  });
+
+  app.patch("/api/projects/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const updates = req.body;
+      const project = await storage.updateProject(id, updates);
+      
+      if (!project) {
+        res.status(404).json({ message: "Project not found" });
+        return;
+      }
+      
+      res.json(project);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update project" });
+    }
+  });
+
+  app.delete("/api/projects/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteProject(id);
+      
+      if (!deleted) {
+        res.status(404).json({ message: "Project not found" });
+        return;
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete project" });
+    }
+  });
 
   // Task routes
   app.get("/api/tasks", async (req, res) => {

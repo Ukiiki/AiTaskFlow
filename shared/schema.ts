@@ -9,9 +9,24 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const projects = pgTable("projects", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  title: text("title").notNull(),
+  description: text("description"),
+  priority: text("priority").notNull().default("medium"), // "low", "medium", "high"
+  deadline: timestamp("deadline"),
+  completed: boolean("completed").notNull().default(false),
+  completedAt: timestamp("completed_at"),
+  status: text("status").notNull().default("not_started"), // "not_started", "in_progress", "on_hold", "completed"
+  color: text("color").default("#189AB4"), // For visual distinction on board
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const tasks = pgTable("tasks", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").references(() => users.id),
+  projectId: integer("project_id").references(() => projects.id),
   title: text("title").notNull(),
   description: text("description"),
   priority: text("priority").notNull().default("medium"), // "low", "medium", "high"
@@ -60,6 +75,13 @@ export const insertUserSchema = createInsertSchema(users).pick({
   password: true,
 });
 
+export const insertProjectSchema = createInsertSchema(projects).omit({
+  id: true,
+  userId: true,
+  createdAt: true,
+  completedAt: true,
+});
+
 export const insertTaskSchema = createInsertSchema(tasks).omit({
   id: true,
   userId: true,
@@ -87,6 +109,9 @@ export const insertUserPreferencesSchema = createInsertSchema(userPreferences).o
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
+
+export type Project = typeof projects.$inferSelect;
+export type InsertProject = z.infer<typeof insertProjectSchema>;
 
 export type Task = typeof tasks.$inferSelect;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
