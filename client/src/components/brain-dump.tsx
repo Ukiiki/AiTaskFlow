@@ -6,9 +6,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Brain, Plus, Trash2, ArrowRight, CheckCircle, FileText, Zap, Copy } from "lucide-react";
+import { Brain, Plus, Trash2, ArrowRight, CheckCircle, FileText, Zap, Copy, Settings } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { BrainDumpToTaskDialog } from "./brain-dump-to-task-dialog";
 
 interface BrainDumpItem {
   id: number;
@@ -22,6 +23,7 @@ export function BrainDump() {
   const [bulkText, setBulkText] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [extractedTasks, setExtractedTasks] = useState<string[]>([]);
+  const [selectedItemForTask, setSelectedItemForTask] = useState<BrainDumpItem | null>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -297,11 +299,20 @@ Example:
                       <Button
                         size="sm"
                         variant="outline"
+                        onClick={() => setSelectedItemForTask(item)}
+                        className="border-blue-grotto/50 text-blue-grotto hover:bg-blue-grotto/10"
+                      >
+                        <Settings className="w-3 h-3 mr-1" />
+                        Create Task
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
                         onClick={() => markProcessedMutation.mutate(item.id)}
                         className="border-green-400/50 text-green-400 hover:bg-green-400/10"
                       >
                         <CheckCircle className="w-3 h-3 mr-1" />
-                        Organized
+                        Just Mark Done
                       </Button>
                       <Button
                         size="sm"
@@ -368,6 +379,16 @@ Example:
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {/* Convert to Task Dialog */}
+      {selectedItemForTask && (
+        <BrainDumpToTaskDialog
+          isOpen={!!selectedItemForTask}
+          onClose={() => setSelectedItemForTask(null)}
+          brainDumpContent={selectedItemForTask.content}
+          brainDumpId={selectedItemForTask.id}
+        />
       )}
     </div>
   );

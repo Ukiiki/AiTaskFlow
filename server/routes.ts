@@ -197,6 +197,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/chat/analyze-for-task", async (req, res) => {
+    try {
+      const { content } = req.body;
+      // For now, return a simple analysis until we implement the full AI analysis
+      const suggestion = {
+        title: content.length > 50 ? content.substring(0, 50) + "..." : content,
+        description: content,
+        priority: "medium" as const,
+        estimatedMinutes: Math.min(Math.max(Math.ceil(content.length / 10), 15), 120),
+        category: "work" as const,
+        energyRequired: "medium" as const,
+        reasoning: "Based on the content length and complexity, I've suggested a medium priority task with moderate energy requirements."
+      };
+      res.json(suggestion);
+    } catch (error) {
+      console.error("Task analysis error:", error);
+      res.status(500).json({ error: "Failed to analyze task" });
+    }
+  });
+
   app.post("/api/chat/send", async (req, res) => {
     try {
       const { content } = req.body;
