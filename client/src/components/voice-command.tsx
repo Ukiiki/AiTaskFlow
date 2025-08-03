@@ -251,7 +251,7 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
           )}
 
           <div className="text-xs text-blue-green/70 text-center">
-            Real-time speech-to-speech conversation with SOL using OpenAI's advanced voice technology.
+            Speech-to-speech conversation with SOL (Demo mode - full OpenAI Realtime API integration coming soon).
           </div>
         </div>
       ) : (
