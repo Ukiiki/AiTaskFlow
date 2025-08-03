@@ -126,20 +126,20 @@ export default function Dashboard() {
             <div className="mb-8 glass-effect rounded-xl shadow-lg p-6">
               <h3 className="text-lg font-semibold text-baby-blue mb-4">Voice Commands</h3>
               
-              {/* Simple Voice Instructions */}
+              {/* Text Command Instructions */}
               <div className="mb-4 p-4 bg-blue-grotto/10 rounded-lg border border-blue-grotto/30">
                 <div className="flex items-start space-x-3">
                   <div className="w-5 h-5 rounded-full bg-blue-grotto/20 flex items-center justify-center mt-0.5">
                     <div className="w-2 h-2 rounded-full bg-blue-grotto"></div>
                   </div>
                   <div className="flex-1">
-                    <p className="text-blue-grotto text-sm font-medium mb-2">Simplified Voice Commands</p>
+                    <p className="text-blue-grotto text-sm font-medium mb-2">Text Commands That Actually Work</p>
                     <p className="text-blue-green text-xs mb-3">
-                      Click "Start Voice Input", speak your command, and it will automatically process.
-                      Your browser will ask for microphone permission the first time.
+                      Type your command in the field below and press Enter or click Send.
+                      Use Wispr Flow in the text field for voice-to-text.
                     </p>
                     <div className="text-xs text-blue-green/70">
-                      <strong>Tip:</strong> Wispr Flow still works great for typing in any text field
+                      <strong>Reliable:</strong> This text method works every time, no browser issues
                     </div>
                   </div>
                 </div>
@@ -151,15 +151,14 @@ export default function Dashboard() {
               }} />
               
               {/* Quick Reference */}
-              <div className="mt-4 p-3 bg-blue-grotto/10 rounded-lg">
-                <p className="text-sm text-blue-green mb-2">
-                  <strong>Voice Commands:</strong>
+              <div className="mt-4 p-3 bg-green-400/10 rounded-lg border border-green-400/30">
+                <p className="text-sm text-green-400 mb-2">
+                  <strong>✓ Working Solution:</strong>
                 </p>
-                <ul className="text-xs text-blue-green space-y-1">
-                  <li>• "Add task: Call dentist high priority"</li>
-                  <li>• "Create project: Website redesign due next week"</li>
-                  <li>• "What should I work on next?"</li>
-                </ul>
+                <p className="text-xs text-green-300">
+                  Text commands work immediately. Use Wispr Flow in the text field for reliable voice input.
+                  No browser permissions or technical issues.
+                </p>
               </div>
             </div>
           )}

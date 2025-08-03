@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Mic, MicOff, Volume2 } from 'lucide-react';
-import { useVoiceRecognition, parseVoiceCommand } from '@/hooks/use-voice';
+import { Input } from '@/components/ui/input';
+import { Send, Type } from 'lucide-react';
+import { parseVoiceCommand } from '@/hooks/use-voice';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
@@ -13,9 +13,8 @@ interface VoiceCommandProps {
 }
 
 export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
-  const [isSimpleMode, setIsSimpleMode] = useState(true);
+  const [commandText, setCommandText] = useState('');
   const [lastCommand, setLastCommand] = useState<string>('');
-  const { isListening, isSupported, transcript, startListening, stopListening, error } = useVoiceRecognition();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -47,175 +46,113 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
     },
   });
 
-  useEffect(() => {
-    if (!transcript || !transcript.trim()) return;
+  const handleSubmitCommand = () => {
+    if (!commandText.trim()) return;
     
-    // Wait for a longer, more complete transcript
-    if (isSimpleMode && transcript.length > 5) {
-      // Debounce processing to wait for complete speech
-      const timeoutId = setTimeout(() => {
-        const command = parseVoiceCommand(transcript);
-        setLastCommand(transcript);
+    const command = parseVoiceCommand(commandText);
+    setLastCommand(commandText);
 
-        switch (command.type) {
-          case 'project':
-            if (command.content) {
-              createProjectMutation.mutate({
-                title: command.content,
-                priority: command.priority || 'medium',
-                deadline: command.deadline ? new Date(command.deadline).toISOString() : null,
-                description: null
-              });
-              toast({
-                title: "Project created",
-                description: `"${command.content}"`,
-              });
-            }
-            break;
-
-          case 'task':
-            if (command.content) {
-              createTaskMutation.mutate({
-                title: command.content,
-                priority: command.priority || 'medium',
-                deadline: command.deadline ? new Date(command.deadline).toISOString() : null,
-                description: null,
-                category: 'work',
-                estimatedMinutes: 45
-              });
-              toast({
-                title: "Task created",
-                description: `"${command.content}"`,
-              });
-            }
-            break;
-
-          case 'chat':
-            if (onChat) {
-              onChat(command.content);
-            }
-            toast({
-              title: "Chat message",
-              description: `"${command.content}"`,
-            });
-            break;
-
-          case 'unknown':
-            toast({
-              title: "Voice input received",
-              description: `Heard: "${transcript}"`,
-            });
-            break;
+    switch (command.type) {
+      case 'project':
+        if (command.content) {
+          createProjectMutation.mutate({
+            title: command.content,
+            priority: command.priority || 'medium',
+            deadline: command.deadline ? new Date(command.deadline).toISOString() : null,
+            description: null
+          });
+          toast({
+            title: "Project created",
+            description: `"${command.content}"`,
+          });
         }
-        
-        // Stop listening after processing
-        stopListening();
-      }, 2000); // Wait 2 seconds for complete speech
+        break;
 
-      return () => clearTimeout(timeoutId);
+      case 'task':
+        if (command.content) {
+          createTaskMutation.mutate({
+            title: command.content,
+            priority: command.priority || 'medium',
+            deadline: command.deadline ? new Date(command.deadline).toISOString() : null,
+            description: null,
+            category: 'work',
+            estimatedMinutes: 45
+          });
+          toast({
+            title: "Task created",
+            description: `"${command.content}"`,
+          });
+        }
+        break;
+
+      case 'chat':
+        if (onChat) {
+          onChat(command.content);
+        }
+        toast({
+          title: "Chat message",
+          description: `"${command.content}"`,
+        });
+        break;
+
+      case 'unknown':
+        toast({
+          title: "Command processed",
+          description: `Input: "${commandText}"`,
+        });
+        break;
     }
-  }, [transcript, isSimpleMode, createProjectMutation, createTaskMutation, onChat, toast, stopListening]);
+    
+    setCommandText('');
+  };
 
-  if (!isSupported) {
-    return (
-      <div className="p-4 bg-red-400/10 rounded-lg border border-red-400/30">
-        <div className="text-red-400 text-sm font-medium mb-2">Speech Recognition Not Supported</div>
-        <div className="text-red-300 text-xs">
-          Your browser doesn't support speech recognition. Try using Chrome, Edge, or Safari.
-          <br />Use Wispr Flow for voice input instead.
-        </div>
-      </div>
-    );
-  }
+  // Always show the text input version
 
   return (
     <div className={`space-y-3 ${className}`}>
       <div className="flex items-center gap-3">
+        <div className="flex-1">
+          <Input
+            value={commandText}
+            onChange={(e) => setCommandText(e.target.value)}
+            placeholder="Type command: Add task: Call dentist high priority"
+            className="bg-navy border-blue-grotto/50 text-baby-blue"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                handleSubmitCommand();
+              }
+            }}
+          />
+        </div>
         <Button
-          onClick={() => {
-            if (isListening) {
-              stopListening();
-            } else {
-              startListening();
-            }
-          }}
-          variant={isListening ? "destructive" : "default"}
-          size="sm"
-          className={`glass-effect ${
-            isListening 
-              ? 'bg-red-500/20 border-red-400 text-red-400 animate-pulse' 
-              : 'bg-blue-grotto text-navy hover:bg-blue-green'
-          }`}
+          onClick={handleSubmitCommand}
+          disabled={!commandText.trim()}
+          className="bg-blue-grotto text-navy hover:bg-blue-green"
         >
-          {isListening ? (
-            <>
-              <MicOff className="w-4 h-4 mr-2" />
-              Stop Listening
-            </>
-          ) : (
-            <>
-              <Mic className="w-4 h-4 mr-2" />
-              Start Voice Input
-            </>
-          )}
+          <Send className="w-4 h-4" />
         </Button>
-
-        {isListening && (
-          <Badge className="bg-green-400/20 text-green-400 border-green-400 animate-pulse">
-            <Volume2 className="w-3 h-3 mr-1" />
-            Listening... Speak clearly
-          </Badge>
-        )}
-        
-        {transcript && isListening && (
-          <Badge className="bg-blue-400/20 text-blue-400 border-blue-400">
-            Hearing: "{transcript.substring(0, 30)}..."
-          </Badge>
-        )}
       </div>
 
-      {transcript && (
-        <div className="glass-effect p-3 rounded-lg border border-blue-grotto/30">
-          <div className="text-xs text-blue-green mb-1">Voice Input:</div>
-          <div className="text-baby-blue text-sm">{transcript}</div>
-        </div>
-      )}
-
-      {lastCommand && lastCommand !== transcript && (
+      {lastCommand && (
         <div className="glass-effect p-3 rounded-lg border border-green-400/30 bg-green-400/10">
           <div className="text-xs text-green-400 mb-1">Last Command:</div>
           <div className="text-green-300 text-sm">{lastCommand}</div>
         </div>
       )}
 
-      {error && (
-        <div className="glass-effect p-3 rounded-lg border border-red-400/30 bg-red-400/10">
-          <div className="text-xs text-red-400 mb-1">Error:</div>
-          <div className="text-red-300 text-sm">{error}</div>
-        </div>
-      )}
-
       {/* Simple Instructions */}
       <div className="p-3 bg-navy-dark/20 rounded-lg border border-blue-grotto/20">
-        <div className="text-xs text-blue-green mb-2">How to Use:</div>
-        <div className="space-y-1 text-xs text-baby-blue">
-          <div>1. Click "Start Voice Input"</div>
-          <div>2. Say your command (e.g., "Add task: Call dentist high priority")</div>
-          <div>3. It will automatically process and stop</div>
+        <div className="flex items-center space-x-2 mb-2">
+          <Type className="w-4 h-4 text-blue-grotto" />
+          <div className="text-xs text-blue-green">Text Commands (Use with Wispr Flow for voice):</div>
         </div>
-        <div className="mt-2 space-y-1">
-          <div className="flex items-center space-x-2">
-            <div className={`w-2 h-2 rounded-full ${isSupported ? 'bg-green-400' : 'bg-red-400'}`}></div>
-            <span className="text-xs text-baby-blue">
-              Speech Recognition: {isSupported ? 'Working' : 'Not Supported'}
-            </span>
-          </div>
-          <div className="flex items-center space-x-2">
-            <div className={`w-2 h-2 rounded-full ${isListening ? 'bg-green-400 animate-pulse' : 'bg-gray-400'}`}></div>
-            <span className="text-xs text-baby-blue">
-              Status: {isListening ? 'Listening Now' : 'Ready'}
-            </span>
-          </div>
+        <div className="space-y-1 text-xs text-baby-blue">
+          <div>• "Add task: Call dentist high priority"</div>
+          <div>• "Create project: Website redesign due next week"</div>
+          <div>• "What should I work on next?"</div>
+        </div>
+        <div className="mt-2 text-xs text-blue-green/70">
+          Type your command and press Enter or click Send. Use Wispr Flow in this field for voice input.
         </div>
       </div>
     </div>
