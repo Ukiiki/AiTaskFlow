@@ -28,14 +28,14 @@ export function TaskList({ tasks, onTaskSelect, currentTaskId }: TaskListProps) 
     const now = new Date();
     const currentHour = now.getHours();
     
-    return tasks.sort((a, b) => {
+    return [...tasks].sort((a, b) => {
       // 1. High priority tasks with approaching deadlines come first
       const aUrgent = isUrgent(a);
       const bUrgent = isUrgent(b);
       if (aUrgent && !bUrgent) return -1;
       if (!aUrgent && bUrgent) return 1;
       
-      // 2. Sort by deadline proximity
+      // 2. Sort by deadline proximity (null deadlines go to end)
       if (a.deadline && b.deadline) {
         const aDays = Math.ceil((new Date(a.deadline).getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
         const bDays = Math.ceil((new Date(b.deadline).getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
@@ -45,19 +45,22 @@ export function TaskList({ tasks, onTaskSelect, currentTaskId }: TaskListProps) 
       if (!a.deadline && b.deadline) return 1;
       
       // 3. Consider energy requirements vs time of day
-      if (currentHour >= 9 && currentHour <= 12) {
-        // Morning: prioritize high-energy tasks
-        if (a.energyRequired === 'high' && b.energyRequired !== 'high') return -1;
-        if (a.energyRequired !== 'high' && b.energyRequired === 'high') return 1;
-      } else if (currentHour >= 13 && currentHour <= 16) {
-        // Afternoon: balance medium energy tasks
-        if (a.energyRequired === 'medium' && b.energyRequired !== 'medium') return -1;
-        if (a.energyRequired !== 'medium' && b.energyRequired === 'medium') return 1;
-      } else {
-        // Evening: prioritize low-energy tasks
-        if (a.energyRequired === 'low' && b.energyRequired !== 'low') return -1;
-        if (a.energyRequired !== 'low' && b.energyRequired === 'low') return 1;
-      }
+      const energyScore = (task: Task) => {
+        if (currentHour >= 9 && currentHour <= 12) {
+          // Morning: high energy gets priority
+          return task.energyRequired === 'high' ? 3 : task.energyRequired === 'medium' ? 2 : 1;
+        } else if (currentHour >= 13 && currentHour <= 16) {
+          // Afternoon: medium energy optimal
+          return task.energyRequired === 'medium' ? 3 : task.energyRequired === 'high' ? 2 : 1;
+        } else {
+          // Evening: low energy preferred
+          return task.energyRequired === 'low' ? 3 : task.energyRequired === 'medium' ? 2 : 1;
+        }
+      };
+      
+      const aEnergyScore = energyScore(a);
+      const bEnergyScore = energyScore(b);
+      if (aEnergyScore !== bEnergyScore) return bEnergyScore - aEnergyScore;
       
       // 4. Priority level
       const priorityOrder = { high: 3, medium: 2, low: 1 };
@@ -121,7 +124,7 @@ export function TaskList({ tasks, onTaskSelect, currentTaskId }: TaskListProps) 
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-baby-blue">Smart Queue</h3>
         <div className="text-xs text-blue-green/70">
-          AI-sorted by urgency & energy
+          AI-sorted by urgency & energy ({new Date().getHours() >= 9 && new Date().getHours() <= 12 ? 'Morning: High Energy' : new Date().getHours() >= 13 && new Date().getHours() <= 16 ? 'Afternoon: Medium Energy' : 'Evening: Low Energy'})
         </div>
       </div>
       
