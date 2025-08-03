@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 
 // Add types for Speech Recognition API
 declare global {
@@ -60,6 +60,7 @@ export function useVoiceRecognition(): VoiceRecognitionHook {
   const [transcript, setTranscript] = useState('');
   const [error, setError] = useState<string | null>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const isStoppingRef = useRef(false);
 
   useEffect(() => {
     // Check if browser supports speech recognition
@@ -104,11 +105,27 @@ export function useVoiceRecognition(): VoiceRecognitionHook {
 
       recognition.onend = () => {
         setIsListening(false);
-        // Auto-restart for continuous wake word detection
-        if (recognitionRef.current) {
+        // Auto-restart for continuous wake word detection (but add stability checks)
+        if (recognitionRef.current && !isStoppingRef.current) {
           setTimeout(() => {
-            recognitionRef.current?.start();
-          }, 100);
+            if (recognitionRef.current && !isStoppingRef.current) {
+              try {
+                recognitionRef.current.start();
+              } catch (error) {
+                console.log('Recognition restart failed:', error);
+                // Back off if restart fails repeatedly
+                setTimeout(() => {
+                  if (recognitionRef.current && !isStoppingRef.current) {
+                    try {
+                      recognitionRef.current.start();
+                    } catch (retryError) {
+                      console.log('Recognition retry failed, disabling auto-restart');
+                    }
+                  }
+                }, 2000);
+              }
+            }
+          }, 500);
         }
       };
 
@@ -130,19 +147,29 @@ export function useVoiceRecognition(): VoiceRecognitionHook {
     };
   }, []);
 
-  const startListening = () => {
+  const startListening = useCallback(() => {
     if (recognitionRef.current && !isListening) {
+      isStoppingRef.current = false;
       setTranscript('');
       setError(null);
-      recognitionRef.current.start();
+      try {
+        recognitionRef.current.start();
+      } catch (error) {
+        console.log('Failed to start recognition:', error);
+        setError('Failed to start voice recognition');
+      }
     }
-  };
+  }, [isListening]);
 
-  const stopListening = () => {
-    if (recognitionRef.current && isListening) {
+  const stopListening = useCallback(() => {
+    isStoppingRef.current = true;
+    if (recognitionRef.current) {
       recognitionRef.current.stop();
     }
-  };
+    setTimeout(() => {
+      isStoppingRef.current = false;
+    }, 1000);
+  }, []);
 
   return {
     isListening,

@@ -15,6 +15,7 @@ interface VoiceCommandProps {
 export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
   const [lastCommand, setLastCommand] = useState<string>('');
   const [wakeWordMode, setWakeWordMode] = useState(false);
+  const [wakeWordActive, setWakeWordActive] = useState(false);
   const { isListening, isSupported, transcript, startListening, stopListening, error } = useVoiceRecognition();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -48,66 +49,87 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
   });
 
   useEffect(() => {
-    if (transcript) {
-      // Check for wake words first
-      if (transcript.toLowerCase().includes('hey flow') || 
-          transcript.toLowerCase().includes('flow flow')) {
+    if (!transcript || !transcript.trim() || !wakeWordActive) return;
+    
+    const lowerTranscript = transcript.toLowerCase();
+    
+    // Check for wake words first
+    if (lowerTranscript.includes('hey flow') || lowerTranscript.includes('flow flow')) {
+      if (!wakeWordMode) {
         setWakeWordMode(true);
         toast({
           title: "Wake word detected",
-          description: "Listening for your command...",
+          description: "Say your command now...",
         });
-        return;
-      }
-
-      // Process commands when not in listening mode or after wake word
-      if (!isListening || wakeWordMode) {
-        const command = parseVoiceCommand(transcript);
-        setLastCommand(transcript);
-        setWakeWordMode(false);
-
-      switch (command.type) {
-        case 'project':
-          if (command.content) {
-            createProjectMutation.mutate({
-              title: command.content,
-              priority: command.priority || 'medium',
-              deadline: command.deadline ? new Date(command.deadline).toISOString() : null,
-              description: null
-            });
-          }
-          break;
-
-        case 'task':
-          if (command.content) {
-            createTaskMutation.mutate({
-              title: command.content,
-              priority: command.priority || 'medium',
-              deadline: command.deadline ? new Date(command.deadline).toISOString() : null,
-              description: null,
-              category: 'work',
-              estimatedMinutes: 45
-            });
-          }
-          break;
-
-        case 'chat':
-          if (onChat) {
-            onChat(command.content);
-          }
-          break;
-
-        case 'unknown':
+        
+        // Clear the transcript after detecting wake word
+        setTimeout(() => {
+          setWakeWordMode(false);
           toast({
-            title: "Command not recognized",
-            description: `Try saying "Add project: [name]" or "Create task: [name]"`,
+            title: "Listening timeout",
+            description: "Say 'Hey Flow' again to activate",
             variant: "destructive"
           });
-          break;
+        }, 8000); // 8 second timeout for command
+      }
+      return;
+    }
+
+    // Process commands when in wake word mode
+    if (wakeWordMode) {
+      // Remove any remaining wake words and process the command
+      const cleanedTranscript = transcript
+        .replace(/hey flow/gi, '')
+        .replace(/flow flow/gi, '')
+        .trim();
+        
+      if (cleanedTranscript && cleanedTranscript.length > 2) {
+        const command = parseVoiceCommand(cleanedTranscript);
+        setLastCommand(cleanedTranscript);
+        setWakeWordMode(false);
+
+        switch (command.type) {
+          case 'project':
+            if (command.content) {
+              createProjectMutation.mutate({
+                title: command.content,
+                priority: command.priority || 'medium',
+                deadline: command.deadline ? new Date(command.deadline).toISOString() : null,
+                description: null
+              });
+            }
+            break;
+
+          case 'task':
+            if (command.content) {
+              createTaskMutation.mutate({
+                title: command.content,
+                priority: command.priority || 'medium',
+                deadline: command.deadline ? new Date(command.deadline).toISOString() : null,
+                description: null,
+                category: 'work',
+                estimatedMinutes: 45
+              });
+            }
+            break;
+
+          case 'chat':
+            if (onChat) {
+              onChat(command.content);
+            }
+            break;
+
+          case 'unknown':
+            toast({
+              title: "Command not recognized",
+              description: `Try saying "Add project: [name]" or "Create task: [name]"`,
+              variant: "destructive"
+            });
+            break;
+        }
       }
     }
-    }
-  }, [transcript, isListening, wakeWordMode]);
+  }, [transcript, wakeWordActive, wakeWordMode]);
 
   if (!isSupported) {
     return null;
@@ -117,16 +139,25 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
     <div className={`space-y-3 ${className}`}>
       <div className="flex items-center gap-3">
         <Button
-          onClick={wakeWordMode ? stopListening : startListening}
-          variant={wakeWordMode ? "destructive" : "outline"}
+          onClick={() => {
+            if (wakeWordActive) {
+              setWakeWordActive(false);
+              setWakeWordMode(false);
+              stopListening();
+            } else {
+              setWakeWordActive(true);
+              startListening();
+            }
+          }}
+          variant={wakeWordActive ? "destructive" : "outline"}
           size="sm"
           className={`glass-effect border-blue-grotto/30 ${
-            wakeWordMode 
+            wakeWordActive 
               ? 'bg-red-500/20 border-red-400 text-red-400 animate-pulse' 
               : 'text-blue-grotto hover:bg-blue-grotto/20'
           }`}
         >
-          {wakeWordMode ? (
+          {wakeWordActive ? (
             <>
               <MicOff className="w-4 h-4 mr-2" />
               Stop Wake Word
@@ -139,10 +170,17 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
           )}
         </Button>
 
-        {wakeWordMode && (
+        {wakeWordActive && !wakeWordMode && (
           <Badge className="bg-blue-grotto/20 text-blue-grotto border-blue-grotto animate-pulse">
             <Volume2 className="w-3 h-3 mr-1" />
             Say "Hey Flow" or "Flow Flow"
+          </Badge>
+        )}
+        
+        {wakeWordMode && (
+          <Badge className="bg-green-400/20 text-green-400 border-green-400 animate-pulse">
+            <Volume2 className="w-3 h-3 mr-1" />
+            Listening for Command...
           </Badge>
         )}
       </div>
