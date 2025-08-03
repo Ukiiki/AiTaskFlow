@@ -39,9 +39,10 @@ The application follows a full-stack architecture with a clear separation betwee
 ## Key Components
 
 ### AI Service Integration
-- **Provider**: Anthropic Claude API (using claude-sonnet-4-20250514 model)
+- **Provider**: OpenAI API (using gpt-4o model and Realtime API)
 - **Functionality**: Task prioritization based on deadlines, energy requirements, and user patterns
-- **Chat Interface**: Natural language interaction for task recommendations
+- **Voice Technology**: OpenAI's speech-to-speech Realtime API for natural conversation
+- **Chat Interface**: Natural language interaction with real-time voice responses
 
 ### Focus Timer System
 - **Timer Type**: Pomodoro-style focus sessions (default 45 minutes)

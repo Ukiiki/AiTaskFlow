@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { insertProjectSchema, insertTaskSchema, insertChatMessageSchema, insertBrainDumpItemSchema } from "@shared/schema";
 import { extractTasksFromText, prioritizeTasks } from "./ai-extract";
 import { generateSpeech, generateChatResponse } from "./ai-service";
+import { createRealtimeVoiceServer } from "./realtime-voice";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const DEFAULT_USER_ID = 1; // For demo purposes
@@ -425,5 +426,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   const httpServer = createServer(app);
+  
+  // Initialize realtime voice server
+  const realtimeVoice = createRealtimeVoiceServer();
+  realtimeVoice.initialize(httpServer);
+  
   return httpServer;
 }

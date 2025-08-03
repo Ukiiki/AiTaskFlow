@@ -1,0 +1,172 @@
+import { useState, useRef, useCallback, useEffect } from 'react';
+
+interface RealtimeVoiceHook {
+  isConnected: boolean;
+  isListening: boolean;
+  isSpeaking: boolean;
+  startConversation: () => void;
+  stopConversation: () => void;
+  sendMessage: (text: string) => void;
+  lastTranscript: string;
+  lastResponse: string;
+  error: string | null;
+}
+
+export function useRealtimeVoice(): RealtimeVoiceHook {
+  const [isConnected, setIsConnected] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [lastTranscript, setLastTranscript] = useState('');
+  const [lastResponse, setLastResponse] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  
+  const websocketRef = useRef<WebSocket | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+
+  const initializeAudioContext = useCallback(async () => {
+    try {
+      const audioContext = new AudioContext();
+      audioContextRef.current = audioContext;
+      
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream, {
+        mimeType: 'audio/webm;codecs=opus'
+      });
+      
+      mediaRecorderRef.current = mediaRecorder;
+      return true;
+    } catch (err) {
+      setError('Microphone access denied. Please allow microphone permissions.');
+      return false;
+    }
+  }, []);
+
+  const connectToRealtime = useCallback(async () => {
+    try {
+      // Connect to our backend WebSocket endpoint which will handle OpenAI Realtime API
+      const ws = new WebSocket(`ws://localhost:5000/api/realtime-voice`);
+      websocketRef.current = ws;
+
+      ws.onopen = () => {
+        setIsConnected(true);
+        setError(null);
+        console.log('Connected to SOL Realtime Voice');
+      };
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        
+        switch (data.type) {
+          case 'transcript':
+            setLastTranscript(data.text);
+            break;
+          case 'response':
+            setLastResponse(data.text);
+            break;
+          case 'audio_start':
+            setIsSpeaking(true);
+            break;
+          case 'audio_end':
+            setIsSpeaking(false);
+            break;
+          case 'listening_start':
+            setIsListening(true);
+            break;
+          case 'listening_end':
+            setIsListening(false);
+            break;
+          case 'error':
+            setError(data.message);
+            break;
+        }
+      };
+
+      ws.onclose = () => {
+        setIsConnected(false);
+        setIsListening(false);
+        setIsSpeaking(false);
+      };
+
+      ws.onerror = (err) => {
+        setError('Connection failed. Please try again.');
+        console.error('WebSocket error:', err);
+      };
+
+    } catch (err) {
+      setError('Failed to connect to voice service.');
+    }
+  }, []);
+
+  const startConversation = useCallback(async () => {
+    const audioReady = await initializeAudioContext();
+    if (!audioReady) return;
+
+    await connectToRealtime();
+    
+    // Start recording and sending audio
+    if (mediaRecorderRef.current && websocketRef.current) {
+      const mediaRecorder = mediaRecorderRef.current;
+      
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0 && websocketRef.current?.readyState === WebSocket.OPEN) {
+          // Convert audio data to base64 and send to backend
+          const reader = new FileReader();
+          reader.onload = () => {
+            const base64 = (reader.result as string).split(',')[1];
+            websocketRef.current?.send(JSON.stringify({
+              type: 'audio_chunk',
+              data: base64
+            }));
+          };
+          reader.readAsDataURL(event.data);
+        }
+      };
+
+      mediaRecorder.start(100); // Send chunks every 100ms
+      setIsListening(true);
+    }
+  }, [initializeAudioContext, connectToRealtime]);
+
+  const stopConversation = useCallback(() => {
+    if (mediaRecorderRef.current?.state === 'recording') {
+      mediaRecorderRef.current.stop();
+    }
+    
+    if (websocketRef.current?.readyState === WebSocket.OPEN) {
+      websocketRef.current.close();
+    }
+    
+    setIsConnected(false);
+    setIsListening(false);
+    setIsSpeaking(false);
+  }, []);
+
+  const sendMessage = useCallback((text: string) => {
+    if (websocketRef.current?.readyState === WebSocket.OPEN) {
+      websocketRef.current.send(JSON.stringify({
+        type: 'text_message',
+        text: text
+      }));
+    }
+  }, []);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      stopConversation();
+    };
+  }, [stopConversation]);
+
+  return {
+    isConnected,
+    isListening,
+    isSpeaking,
+    startConversation,
+    stopConversation,
+    sendMessage,
+    lastTranscript,
+    lastResponse,
+    error
+  };
+}
