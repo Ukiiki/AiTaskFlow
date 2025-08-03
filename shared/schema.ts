@@ -70,6 +70,14 @@ export const userPreferences = pgTable("user_preferences", {
   aiAggressiveness: text("ai_aggressiveness").default("balanced"), // "gentle", "balanced", "strict"
 });
 
+export const brainDumpItems = pgTable("brain_dump_items", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id),
+  content: text("content").notNull(),
+  processed: boolean("processed").notNull().default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -107,6 +115,12 @@ export const insertUserPreferencesSchema = createInsertSchema(userPreferences).o
   userId: true,
 });
 
+export const insertBrainDumpItemSchema = createInsertSchema(brainDumpItems).omit({
+  id: true,
+  userId: true,
+  createdAt: true,
+});
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 
@@ -124,3 +138,6 @@ export type InsertFocusSession = z.infer<typeof insertFocusSessionSchema>;
 
 export type UserPreferences = typeof userPreferences.$inferSelect;
 export type InsertUserPreferences = z.infer<typeof insertUserPreferencesSchema>;
+
+export type BrainDumpItem = typeof brainDumpItems.$inferSelect;
+export type InsertBrainDumpItem = z.infer<typeof insertBrainDumpItemSchema>;

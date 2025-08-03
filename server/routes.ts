@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertProjectSchema, insertTaskSchema, insertChatMessageSchema } from "@shared/schema";
+import { insertProjectSchema, insertTaskSchema, insertChatMessageSchema, insertBrainDumpItemSchema } from "@shared/schema";
 import { prioritizeTasks } from "./ai-service";
 import { extractTasksFromText } from "./ai-extract";
 
@@ -127,6 +127,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(messages);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch chat messages" });
+    }
+  });
+
+  // Brain dump routes
+  app.get("/api/brain-dump", async (req, res) => {
+    try {
+      const items = await storage.getBrainDumpItems(DEFAULT_USER_ID);
+      res.json(items);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to fetch brain dump items" });
+    }
+  });
+
+  app.post("/api/brain-dump", async (req, res) => {
+    try {
+      const validatedData = insertBrainDumpItemSchema.parse(req.body);
+      const item = await storage.createBrainDumpItem({
+        ...validatedData,
+        userId: DEFAULT_USER_ID,
+      });
+      res.json(item);
+    } catch (error) {
+      res.status(400).json({ message: "Invalid brain dump data" });
+    }
+  });
+
+  app.patch("/api/brain-dump/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const updates = req.body;
+      const item = await storage.updateBrainDumpItem(id, updates);
+      
+      if (!item) {
+        res.status(404).json({ message: "Brain dump item not found" });
+        return;
+      }
+      
+      res.json(item);
+    } catch (error) {
+      res.status(500).json({ message: "Failed to update brain dump item" });
+    }
+  });
+
+  app.delete("/api/brain-dump/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const deleted = await storage.deleteBrainDumpItem(id);
+      
+      if (!deleted) {
+        res.status(404).json({ message: "Brain dump item not found" });
+        return;
+      }
+      
+      res.json({ success: true });
+    } catch (error) {
+      res.status(500).json({ message: "Failed to delete brain dump item" });
     }
   });
 

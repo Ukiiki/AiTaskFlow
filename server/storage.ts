@@ -5,6 +5,7 @@ import {
   chatMessages, 
   focusSessions, 
   userPreferences,
+  brainDumpItems,
   type User, 
   type InsertUser,
   type Project,
@@ -16,7 +17,9 @@ import {
   type FocusSession,
   type InsertFocusSession,
   type UserPreferences,
-  type InsertUserPreferences
+  type InsertUserPreferences,
+  type BrainDumpItem,
+  type InsertBrainDumpItem
 } from "@shared/schema";
 
 export interface IStorage {
@@ -52,6 +55,12 @@ export interface IStorage {
   // User preferences
   getUserPreferences(userId: number): Promise<UserPreferences | undefined>;
   updateUserPreferences(userId: number, preferences: Partial<InsertUserPreferences>): Promise<UserPreferences>;
+
+  // Brain dump operations
+  getBrainDumpItems(userId: number): Promise<BrainDumpItem[]>;
+  createBrainDumpItem(item: InsertBrainDumpItem & { userId: number }): Promise<BrainDumpItem>;
+  updateBrainDumpItem(id: number, updates: Partial<BrainDumpItem>): Promise<BrainDumpItem | undefined>;
+  deleteBrainDumpItem(id: number): Promise<boolean>;
 }
 
 export class MemStorage implements IStorage {
@@ -61,6 +70,7 @@ export class MemStorage implements IStorage {
   private chatMessages: Map<number, ChatMessage>;
   private focusSessions: Map<number, FocusSession>;
   private userPreferences: Map<number, UserPreferences>;
+  private brainDumpItems: Map<number, BrainDumpItem>;
   private currentId: number;
 
   constructor() {
@@ -70,6 +80,7 @@ export class MemStorage implements IStorage {
     this.chatMessages = new Map();
     this.focusSessions = new Map();
     this.userPreferences = new Map();
+    this.brainDumpItems = new Map();
     this.currentId = 1;
 
     // Initialize with sample data
@@ -406,6 +417,36 @@ export class MemStorage implements IStorage {
       this.userPreferences.set(id, newPrefs);
       return newPrefs;
     }
+  }
+
+  async getBrainDumpItems(userId: number): Promise<BrainDumpItem[]> {
+    return Array.from(this.brainDumpItems.values())
+      .filter(item => item.userId === userId)
+      .sort((a, b) => new Date(b.createdAt!).getTime() - new Date(a.createdAt!).getTime());
+  }
+
+  async createBrainDumpItem(itemData: InsertBrainDumpItem & { userId: number }): Promise<BrainDumpItem> {
+    const id = this.currentId++;
+    const item: BrainDumpItem = {
+      ...itemData,
+      id,
+      createdAt: new Date(),
+    };
+    this.brainDumpItems.set(id, item);
+    return item;
+  }
+
+  async updateBrainDumpItem(id: number, updates: Partial<BrainDumpItem>): Promise<BrainDumpItem | undefined> {
+    const item = this.brainDumpItems.get(id);
+    if (!item) return undefined;
+
+    const updatedItem = { ...item, ...updates };
+    this.brainDumpItems.set(id, updatedItem);
+    return updatedItem;
+  }
+
+  async deleteBrainDumpItem(id: number): Promise<boolean> {
+    return this.brainDumpItems.delete(id);
   }
 }
 

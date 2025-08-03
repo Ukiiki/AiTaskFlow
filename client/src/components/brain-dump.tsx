@@ -26,33 +26,7 @@ export function BrainDump() {
   const { toast } = useToast();
 
   const { data: items = [] } = useQuery<BrainDumpItem[]>({
-    queryKey: ["/api/brain-dump"],
-    initialData: [
-      {
-        id: 1,
-        content: "Call dentist about appointment reschedule - they said Tuesday or Wednesday works better",
-        createdAt: new Date().toISOString(),
-        processed: false
-      },
-      {
-        id: 2,
-        content: "Research new CRM software options, maybe HubSpot or Salesforce, need something that integrates with our current email system",
-        createdAt: new Date().toISOString(),
-        processed: false
-      },
-      {
-        id: 3,
-        content: "Kitchen renovation - get quotes from contractors, check permits needed, look into appliance packages",
-        createdAt: new Date().toISOString(),
-        processed: false
-      },
-      {
-        id: 4,
-        content: "Review quarterly budget numbers before Friday meeting",
-        createdAt: new Date().toISOString(),
-        processed: true
-      }
-    ]
+    queryKey: ["/api/brain-dump"]
   });
 
   const addItemMutation = useMutation({
