@@ -7,17 +7,20 @@ import { TaskList } from "@/components/task-list";
 import { StatsSection } from "@/components/stats-section";
 import { ProjectBoard } from "@/components/project-board";
 import { VoiceCommand } from "@/components/voice-command";
+import { FocusReminderPanel } from "@/components/focus-reminder-panel";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Settings, Keyboard, Mic } from "lucide-react";
 import { useTasks } from "@/hooks/use-tasks";
 import { useTimer } from "@/hooks/use-timer";
+import { useFocusReminders } from "@/hooks/use-focus-reminders";
 
 export default function Dashboard() {
   const [showPiP, setShowPiP] = useState(false);
   const [showVoice, setShowVoice] = useState(false);
   const { tasks, currentTask, setCurrentTask } = useTasks();
   const { timeRemaining, isRunning, startTimer, pauseTimer, resetTimer } = useTimer();
+  const { startReminders, stopReminders } = useFocusReminders();
 
   // Global hotkey handler
   useEffect(() => {
@@ -139,6 +142,7 @@ export default function Dashboard() {
             <TabsList className="glass-effect border-blue-grotto/30 mb-8">
               <TabsTrigger value="dashboard" className="data-[state=active]:bg-blue-grotto/20">Dashboard</TabsTrigger>
               <TabsTrigger value="projects" className="data-[state=active]:bg-blue-grotto/20">Project Board</TabsTrigger>
+              <TabsTrigger value="reminders" className="data-[state=active]:bg-blue-grotto/20">SOL Reminders</TabsTrigger>
             </TabsList>
             
             <TabsContent value="dashboard">
@@ -148,11 +152,20 @@ export default function Dashboard() {
                   currentTask={currentTask}
                   timeRemaining={timeRemaining}
                   isRunning={isRunning}
-                  onStart={startTimer}
-                  onPause={pauseTimer}
+                  onStart={() => {
+                    startTimer();
+                    if (currentTask) {
+                      startReminders(currentTask);
+                    }
+                  }}
+                  onPause={() => {
+                    pauseTimer();
+                    stopReminders();
+                  }}
                   onComplete={() => {
                     // Mark task as completed
                     resetTimer();
+                    stopReminders();
                   }}
                 />
               </div>
@@ -181,6 +194,10 @@ export default function Dashboard() {
             
             <TabsContent value="projects">
               <ProjectBoard />
+            </TabsContent>
+
+            <TabsContent value="reminders">
+              <FocusReminderPanel />
             </TabsContent>
           </Tabs>
 
