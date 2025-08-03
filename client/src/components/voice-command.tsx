@@ -13,9 +13,8 @@ interface VoiceCommandProps {
 }
 
 export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
+  const [isSimpleMode, setIsSimpleMode] = useState(true);
   const [lastCommand, setLastCommand] = useState<string>('');
-  const [wakeWordMode, setWakeWordMode] = useState(false);
-  const [wakeWordActive, setWakeWordActive] = useState(false);
   const { isListening, isSupported, transcript, startListening, stopListening, error } = useVoiceRecognition();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -49,87 +48,58 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
   });
 
   useEffect(() => {
-    if (!transcript || !transcript.trim() || !wakeWordActive) return;
+    if (!transcript || !transcript.trim()) return;
     
-    const lowerTranscript = transcript.toLowerCase();
-    
-    // Check for wake words first
-    if (lowerTranscript.includes('hey flow') || lowerTranscript.includes('flow flow')) {
-      if (!wakeWordMode) {
-        setWakeWordMode(true);
-        toast({
-          title: "Wake word detected",
-          description: "Say your command now...",
-        });
-        
-        // Clear the transcript after detecting wake word
-        setTimeout(() => {
-          setWakeWordMode(false);
-          toast({
-            title: "Listening timeout",
-            description: "Say 'Hey Flow' again to activate",
-            variant: "destructive"
-          });
-        }, 8000); // 8 second timeout for command
-      }
-      return;
-    }
+    // Simple mode: Process any complete transcript
+    if (isSimpleMode && transcript.length > 10) {
+      const command = parseVoiceCommand(transcript);
+      setLastCommand(transcript);
 
-    // Process commands when in wake word mode
-    if (wakeWordMode) {
-      // Remove any remaining wake words and process the command
-      const cleanedTranscript = transcript
-        .replace(/hey flow/gi, '')
-        .replace(/flow flow/gi, '')
-        .trim();
-        
-      if (cleanedTranscript && cleanedTranscript.length > 2) {
-        const command = parseVoiceCommand(cleanedTranscript);
-        setLastCommand(cleanedTranscript);
-        setWakeWordMode(false);
-
-        switch (command.type) {
-          case 'project':
-            if (command.content) {
-              createProjectMutation.mutate({
-                title: command.content,
-                priority: command.priority || 'medium',
-                deadline: command.deadline ? new Date(command.deadline).toISOString() : null,
-                description: null
-              });
-            }
-            break;
-
-          case 'task':
-            if (command.content) {
-              createTaskMutation.mutate({
-                title: command.content,
-                priority: command.priority || 'medium',
-                deadline: command.deadline ? new Date(command.deadline).toISOString() : null,
-                description: null,
-                category: 'work',
-                estimatedMinutes: 45
-              });
-            }
-            break;
-
-          case 'chat':
-            if (onChat) {
-              onChat(command.content);
-            }
-            break;
-
-          case 'unknown':
-            toast({
-              title: "Command not recognized",
-              description: `Try saying "Add project: [name]" or "Create task: [name]"`,
-              variant: "destructive"
+      switch (command.type) {
+        case 'project':
+          if (command.content) {
+            createProjectMutation.mutate({
+              title: command.content,
+              priority: command.priority || 'medium',
+              deadline: command.deadline ? new Date(command.deadline).toISOString() : null,
+              description: null
             });
-            break;
-        }
+          }
+          break;
+
+        case 'task':
+          if (command.content) {
+            createTaskMutation.mutate({
+              title: command.content,
+              priority: command.priority || 'medium',
+              deadline: command.deadline ? new Date(command.deadline).toISOString() : null,
+              description: null,
+              category: 'work',
+              estimatedMinutes: 45
+            });
+          }
+          break;
+
+        case 'chat':
+          if (onChat) {
+            onChat(command.content);
+          }
+          break;
+
+        case 'unknown':
+          toast({
+            title: "Command processed",
+            description: `Heard: "${transcript.substring(0, 50)}..."`,
+          });
+          break;
       }
+      
+      // Auto-stop after processing
+      setTimeout(() => {
+        stopListening();
+      }, 1000);
     }
-  }, [transcript, wakeWordActive, wakeWordMode]);
+  }, [transcript, isSimpleMode]);
 
   if (!isSupported) {
     return (
@@ -148,47 +118,37 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
       <div className="flex items-center gap-3">
         <Button
           onClick={() => {
-            if (wakeWordActive) {
-              setWakeWordActive(false);
-              setWakeWordMode(false);
+            if (isListening) {
               stopListening();
             } else {
-              setWakeWordActive(true);
               startListening();
             }
           }}
-          variant={wakeWordActive ? "destructive" : "outline"}
+          variant={isListening ? "destructive" : "default"}
           size="sm"
-          className={`glass-effect border-blue-grotto/30 ${
-            wakeWordActive 
+          className={`glass-effect ${
+            isListening 
               ? 'bg-red-500/20 border-red-400 text-red-400 animate-pulse' 
-              : 'text-blue-grotto hover:bg-blue-grotto/20'
+              : 'bg-blue-grotto text-navy hover:bg-blue-green'
           }`}
         >
-          {wakeWordActive ? (
+          {isListening ? (
             <>
               <MicOff className="w-4 h-4 mr-2" />
-              Stop Wake Word
+              Stop Listening
             </>
           ) : (
             <>
               <Mic className="w-4 h-4 mr-2" />
-              Enable Wake Word
+              Start Voice Input
             </>
           )}
         </Button>
 
-        {wakeWordActive && !wakeWordMode && (
-          <Badge className="bg-blue-grotto/20 text-blue-grotto border-blue-grotto animate-pulse">
-            <Volume2 className="w-3 h-3 mr-1" />
-            Say "Hey Flow" or "Flow Flow"
-          </Badge>
-        )}
-        
-        {wakeWordMode && (
+        {isListening && (
           <Badge className="bg-green-400/20 text-green-400 border-green-400 animate-pulse">
             <Volume2 className="w-3 h-3 mr-1" />
-            Listening for Command...
+            Listening... Speak Now
           </Badge>
         )}
       </div>
@@ -214,26 +174,25 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
         </div>
       )}
 
-      {/* Status Display */}
+      {/* Simple Instructions */}
       <div className="p-3 bg-navy-dark/20 rounded-lg border border-blue-grotto/20">
-        <div className="text-xs text-blue-green mb-2">Status:</div>
-        <div className="space-y-1">
+        <div className="text-xs text-blue-green mb-2">How to Use:</div>
+        <div className="space-y-1 text-xs text-baby-blue">
+          <div>1. Click "Start Voice Input"</div>
+          <div>2. Say your command (e.g., "Add task: Call dentist high priority")</div>
+          <div>3. It will automatically process and stop</div>
+        </div>
+        <div className="mt-2 space-y-1">
           <div className="flex items-center space-x-2">
             <div className={`w-2 h-2 rounded-full ${isSupported ? 'bg-green-400' : 'bg-red-400'}`}></div>
             <span className="text-xs text-baby-blue">
-              Speech Recognition: {isSupported ? 'Supported' : 'Not Supported'}
-            </span>
-          </div>
-          <div className="flex items-center space-x-2">
-            <div className={`w-2 h-2 rounded-full ${wakeWordActive ? 'bg-blue-grotto animate-pulse' : 'bg-gray-400'}`}></div>
-            <span className="text-xs text-baby-blue">
-              Wake Word Detection: {wakeWordActive ? 'Active' : 'Inactive'}
+              Speech Recognition: {isSupported ? 'Working' : 'Not Supported'}
             </span>
           </div>
           <div className="flex items-center space-x-2">
             <div className={`w-2 h-2 rounded-full ${isListening ? 'bg-green-400 animate-pulse' : 'bg-gray-400'}`}></div>
             <span className="text-xs text-baby-blue">
-              Microphone: {isListening ? 'Listening' : 'Idle'}
+              Status: {isListening ? 'Listening Now' : 'Ready'}
             </span>
           </div>
         </div>

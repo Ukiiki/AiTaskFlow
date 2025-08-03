@@ -126,20 +126,20 @@ export default function Dashboard() {
             <div className="mb-8 glass-effect rounded-xl shadow-lg p-6">
               <h3 className="text-lg font-semibold text-baby-blue mb-4">Voice Commands</h3>
               
-              {/* Browser Permissions Check */}
-              <div className="mb-4 p-4 bg-yellow-400/10 rounded-lg border border-yellow-400/30">
+              {/* Simple Voice Instructions */}
+              <div className="mb-4 p-4 bg-blue-grotto/10 rounded-lg border border-blue-grotto/30">
                 <div className="flex items-start space-x-3">
-                  <div className="w-5 h-5 rounded-full bg-yellow-400/20 flex items-center justify-center mt-0.5">
-                    <div className="w-2 h-2 rounded-full bg-yellow-400"></div>
+                  <div className="w-5 h-5 rounded-full bg-blue-grotto/20 flex items-center justify-center mt-0.5">
+                    <div className="w-2 h-2 rounded-full bg-blue-grotto"></div>
                   </div>
                   <div className="flex-1">
-                    <p className="text-yellow-400 text-sm font-medium mb-2">Browser Microphone Permission Required</p>
-                    <p className="text-yellow-300 text-xs mb-3">
-                      When you click "Enable Wake Word", your browser will ask for microphone permission. 
-                      Click "Allow" to use voice commands.
+                    <p className="text-blue-grotto text-sm font-medium mb-2">Simplified Voice Commands</p>
+                    <p className="text-blue-green text-xs mb-3">
+                      Click "Start Voice Input", speak your command, and it will automatically process.
+                      Your browser will ask for microphone permission the first time.
                     </p>
-                    <div className="text-xs text-yellow-200">
-                      <strong>Alternative:</strong> Use Wispr Flow for voice input in any text field (works immediately without permissions)
+                    <div className="text-xs text-blue-green/70">
+                      <strong>Tip:</strong> Wispr Flow still works great for typing in any text field
                     </div>
                   </div>
                 </div>
@@ -156,9 +156,9 @@ export default function Dashboard() {
                   <strong>Voice Commands:</strong>
                 </p>
                 <ul className="text-xs text-blue-green space-y-1">
-                  <li>• "Hey Flow, add task: Call dentist high priority"</li>
-                  <li>• "Flow Flow, create project: Website redesign due next week"</li>
-                  <li>• "Hey Flow, what should I work on next?"</li>
+                  <li>• "Add task: Call dentist high priority"</li>
+                  <li>• "Create project: Website redesign due next week"</li>
+                  <li>• "What should I work on next?"</li>
                 </ul>
               </div>
             </div>
