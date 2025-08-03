@@ -2,8 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertProjectSchema, insertTaskSchema, insertChatMessageSchema, insertBrainDumpItemSchema } from "@shared/schema";
-import { prioritizeTasks } from "./ai-service";
-import { extractTasksFromText } from "./ai-extract";
+import { extractTasksFromText, prioritizeTasks } from "./ai-extract";
+import { generateSpeech, generateChatResponse } from "./ai-service";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const DEFAULT_USER_ID = 1; // For demo purposes
@@ -379,6 +379,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(preferences);
     } catch (error) {
       res.status(500).json({ message: "Failed to update preferences" });
+    }
+  });
+
+  // AI Speech generation endpoint
+  app.post("/api/ai/speech", async (req, res) => {
+    try {
+      const { text, voice = 'alloy' } = req.body;
+      
+      if (!text) {
+        res.status(400).json({ message: "Text is required" });
+        return;
+      }
+
+      const audioBuffer = await generateSpeech(text, voice);
+      
+      res.set({
+        'Content-Type': 'audio/mpeg',
+        'Content-Length': audioBuffer.length,
+      });
+      
+      res.send(audioBuffer);
+    } catch (error) {
+      console.error("Speech generation error:", error);
+      res.status(500).json({ message: "Failed to generate speech" });
+    }
+  });
+
+  // AI Chat endpoint
+  app.post("/api/ai/chat", async (req, res) => {
+    try {
+      const { message } = req.body;
+      
+      if (!message) {
+        res.status(400).json({ message: "Message is required" });
+        return;
+      }
+
+      const response = await generateChatResponse(message);
+      res.json({ response });
+    } catch (error) {
+      console.error("Chat response error:", error);
+      res.status(500).json({ message: "Failed to generate chat response" });
     }
   });
 

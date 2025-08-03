@@ -92,7 +92,20 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
       case 'chat':
         if (onChat) {
           onChat(command.content);
-          solRespond("I'm thinking about that. Let me help you prioritize your next steps.");
+        } else {
+          // Use OpenAI to generate a proper response
+          fetch('/api/ai/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: command.content })
+          })
+          .then(res => res.json())
+          .then(data => {
+            solRespond(data.response);
+          })
+          .catch(() => {
+            solRespond("I'm thinking about that. Let me help you prioritize your next steps.");
+          });
         }
         break;
 
