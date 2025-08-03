@@ -8,6 +8,7 @@ import { StatsSection } from "@/components/stats-section";
 import { ProjectBoard } from "@/components/project-board";
 import { VoiceCommand } from "@/components/voice-command";
 import { FocusReminderPanel } from "@/components/focus-reminder-panel";
+import { BrainDump } from "@/components/brain-dump";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Settings, Keyboard, Mic } from "lucide-react";
@@ -142,6 +143,7 @@ export default function Dashboard() {
             <TabsList className="glass-effect border-blue-grotto/30 mb-8">
               <TabsTrigger value="dashboard" className="data-[state=active]:bg-blue-grotto/20">Dashboard</TabsTrigger>
               <TabsTrigger value="projects" className="data-[state=active]:bg-blue-grotto/20">Project Board</TabsTrigger>
+              <TabsTrigger value="braindump" className="data-[state=active]:bg-blue-grotto/20">Brain Dump</TabsTrigger>
               <TabsTrigger value="reminders" className="data-[state=active]:bg-blue-grotto/20">SOL Reminders</TabsTrigger>
             </TabsList>
             
@@ -194,6 +196,10 @@ export default function Dashboard() {
             
             <TabsContent value="projects">
               <ProjectBoard />
+            </TabsContent>
+
+            <TabsContent value="braindump">
+              <BrainDump />
             </TabsContent>
 
             <TabsContent value="reminders">

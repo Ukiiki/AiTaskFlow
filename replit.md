@@ -56,6 +56,8 @@ The application follows a full-stack architecture with a clear separation betwee
 - **Task Properties**: Title, description, priority (low/medium/high), deadline, energy required, estimated duration
 - **Feedback System**: Task completion feedback to train AI recommendations
 - **Voice Creation**: "Add task: Call dentist high priority due tomorrow"
+- **Brain Dump**: Quick capture area for unstructured thoughts and ideas before organizing into tasks
+- **SOL Integration**: AI assistant helps convert brain dump items into actionable tasks and projects
 
 ### Project Management
 - **Project Board**: Visual board with bigger goals and milestones
