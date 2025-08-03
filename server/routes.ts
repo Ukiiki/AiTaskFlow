@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertProjectSchema, insertTaskSchema, insertChatMessageSchema } from "@shared/schema";
 import { prioritizeTasks } from "./ai-service";
+import { extractTasksFromText } from "./ai-extract";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   const DEFAULT_USER_ID = 1; // For demo purposes
@@ -126,6 +127,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(messages);
     } catch (error) {
       res.status(500).json({ message: "Failed to fetch chat messages" });
+    }
+  });
+
+  app.post("/api/chat/extract-tasks", async (req, res) => {
+    try {
+      const { content } = req.body;
+      const result = await extractTasksFromText({ content });
+      res.json(result);
+    } catch (error) {
+      console.error("Task extraction error:", error);
+      res.status(500).json({ error: "Failed to extract tasks" });
     }
   });
 

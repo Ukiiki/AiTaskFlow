@@ -5,8 +5,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Brain, Plus, Trash2, ArrowRight, CheckCircle } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Brain, Plus, Trash2, ArrowRight, CheckCircle, FileText, Zap, Copy } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface BrainDumpItem {
   id: number;
@@ -17,7 +19,11 @@ interface BrainDumpItem {
 
 export function BrainDump() {
   const [newItem, setNewItem] = useState("");
+  const [bulkText, setBulkText] = useState("");
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [extractedTasks, setExtractedTasks] = useState<string[]>([]);
   const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const { data: items = [] } = useQuery<BrainDumpItem[]>({
     queryKey: ["/api/brain-dump"],
@@ -93,13 +99,54 @@ export function BrainDump() {
     }
   };
 
+  const processWithSOL = async () => {
+    if (!bulkText.trim()) return;
+    
+    setIsProcessing(true);
+    try {
+      const response = await apiRequest("POST", "/api/chat/extract-tasks", { 
+        content: bulkText 
+      });
+      const data = await response.json();
+      
+      if (data.tasks && data.tasks.length > 0) {
+        setExtractedTasks(data.tasks);
+        toast({
+          title: "Tasks Extracted!",
+          description: `SOL found ${data.tasks.length} actionable items from your text.`,
+        });
+      } else {
+        toast({
+          title: "No Tasks Found",
+          description: "SOL didn't find any clear actionable items in this text.",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Processing Failed",
+        description: "Couldn't process the text. Try again or paste it into SOL's chat.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({
+      title: "Copied!",
+      description: "Text copied to clipboard",
+    });
+  };
+
   const unprocessedItems = items.filter(item => !item.processed);
   const processedItems = items.filter(item => item.processed);
 
   return (
     <div className="space-y-6">
       
-      {/* Quick Add */}
+      {/* Brain Dump Tabs */}
       <Card className="glass-effect border-blue-grotto/30">
         <CardHeader>
           <CardTitle className="text-baby-blue flex items-center space-x-2">
@@ -110,28 +157,134 @@ export function BrainDump() {
             Capture everything on your mind. We'll organize it later.
           </p>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <Textarea
-            placeholder="Type anything that's on your mind... tasks, ideas, reminders, whatever. Just get it out of your head and onto here. Press Cmd+Enter to add quickly."
-            value={newItem}
-            onChange={(e) => setNewItem(e.target.value)}
-            onKeyDown={handleKeyPress}
-            className="bg-navy border-blue-grotto/50 text-baby-blue min-h-[100px] resize-none"
-            rows={4}
-          />
-          <div className="flex justify-between items-center">
-            <p className="text-xs text-blue-green/70">
-              Tip: Use Wispr Flow for voice-to-text input
-            </p>
-            <Button
-              onClick={handleAdd}
-              disabled={!newItem.trim() || addItemMutation.isPending}
-              className="bg-blue-grotto text-navy hover:bg-blue-green"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Dump It
-            </Button>
-          </div>
+        <CardContent>
+          <Tabs defaultValue="quick" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 mb-4">
+              <TabsTrigger value="quick" className="data-[state=active]:bg-blue-grotto/20">
+                <Plus className="w-4 h-4 mr-2" />
+                Quick Add
+              </TabsTrigger>
+              <TabsTrigger value="bulk" className="data-[state=active]:bg-blue-grotto/20">
+                <FileText className="w-4 h-4 mr-2" />
+                Bulk Text
+              </TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="quick" className="space-y-4">
+              <Textarea
+                placeholder="Type anything that's on your mind... tasks, ideas, reminders, whatever. Just get it out of your head and onto here. Press Cmd+Enter to add quickly."
+                value={newItem}
+                onChange={(e) => setNewItem(e.target.value)}
+                onKeyDown={handleKeyPress}
+                className="bg-navy border-blue-grotto/50 text-baby-blue min-h-[100px] resize-none"
+                rows={4}
+              />
+              <div className="flex justify-between items-center">
+                <p className="text-xs text-blue-green/70">
+                  Tip: Use Wispr Flow for voice-to-text input
+                </p>
+                <Button
+                  onClick={handleAdd}
+                  disabled={!newItem.trim() || addItemMutation.isPending}
+                  className="bg-blue-grotto text-navy hover:bg-blue-green"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Dump It
+                </Button>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="bulk" className="space-y-4">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {/* Input Side */}
+                <div className="space-y-4">
+                  <div>
+                    <h4 className="text-baby-blue font-medium text-sm mb-2">
+                      Paste Large Text Block
+                    </h4>
+                    <p className="text-blue-green/70 text-xs mb-3">
+                      Call scripts, meeting notes, email threads, documents - anything with actionable items
+                    </p>
+                    <Textarea
+                      placeholder={`Paste your call script, meeting notes, or any large text here...
+
+Example:
+"Call John about the project update by Friday. Need to review the budget spreadsheet before the meeting. Schedule follow-up with the design team. Book conference room for next week's presentation. Research competitors pricing for the proposal."`}
+                      value={bulkText}
+                      onChange={(e) => setBulkText(e.target.value)}
+                      className="bg-navy border-blue-grotto/50 text-baby-blue min-h-[200px] resize-none text-xs"
+                      rows={10}
+                    />
+                  </div>
+                  <Button
+                    onClick={processWithSOL}
+                    disabled={!bulkText.trim() || isProcessing}
+                    className="w-full bg-blue-grotto text-navy hover:bg-blue-green"
+                  >
+                    <Zap className="w-4 h-4 mr-2" />
+                    {isProcessing ? "SOL is analyzing..." : "Extract Tasks with SOL"}
+                  </Button>
+                </div>
+
+                {/* Results Side */}
+                <div className="space-y-4">
+                  <h4 className="text-baby-blue font-medium text-sm">
+                    Extracted Tasks ({extractedTasks.length})
+                  </h4>
+                  {extractedTasks.length === 0 ? (
+                    <div className="p-6 bg-navy-dark/20 rounded-lg border border-blue-grotto/10 text-center">
+                      <p className="text-blue-green/70 text-sm">
+                        Paste text and click "Extract Tasks" to see SOL's analysis
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2 max-h-[300px] overflow-y-auto">
+                      {extractedTasks.map((task, index) => (
+                        <div
+                          key={index}
+                          className="p-3 bg-navy-dark/20 rounded-lg border border-blue-grotto/10 group hover:border-blue-green/30 transition-all"
+                        >
+                          <p className="text-baby-blue text-sm leading-relaxed mb-2">
+                            {task}
+                          </p>
+                          <div className="flex space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => copyToClipboard(task)}
+                              className="border-blue-grotto/50 text-blue-grotto hover:bg-blue-grotto/10"
+                            >
+                              <Copy className="w-3 h-3 mr-1" />
+                              Copy
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                setNewItem(task);
+                                handleAdd();
+                              }}
+                              className="border-green-400/50 text-green-400 hover:bg-green-400/10"
+                            >
+                              <Plus className="w-3 h-3 mr-1" />
+                              Add to Queue
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {extractedTasks.length > 0 && (
+                    <div className="p-3 bg-blue-grotto/10 rounded-lg">
+                      <p className="text-xs text-blue-green">
+                        <strong>Next:</strong> Copy tasks to SOL's chat for detailed breakdown with priorities and deadlines.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </TabsContent>
+          </Tabs>
         </CardContent>
       </Card>
 
