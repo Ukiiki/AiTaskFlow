@@ -11,7 +11,7 @@ import { FocusReminderPanel } from "@/components/focus-reminder-panel";
 import { BrainDump } from "@/components/brain-dump";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, Keyboard, Mic } from "lucide-react";
+import { Settings, Keyboard, Volume2 } from "lucide-react";
 import { useTasks } from "@/hooks/use-tasks";
 import { useTimer } from "@/hooks/use-timer";
 import { useFocusReminders } from "@/hooks/use-focus-reminders";
@@ -107,7 +107,8 @@ export default function Dashboard() {
                 onClick={() => setShowVoice(!showVoice)}
                 className="glass-effect border-blue-grotto/30 text-blue-green hover:bg-blue-grotto/20"
               >
-Quic Add
+                <Volume2 className="w-4 h-4 mr-2" />
+                SOL
               </Button>
               <Button variant="outline" className="glass-effect border-blue-grotto/30 text-blue-green hover:bg-blue-grotto/20">
                 <Settings className="w-4 h-4 mr-2" />
@@ -120,12 +121,12 @@ Quic Add
             </div>
           </div>
 
-          {/* Quick Add Panel */}
+          {/* SOL Assistant Panel */}
           {showVoice && (
             <div className="mb-8 glass-effect rounded-xl shadow-lg p-6">
-              <h3 className="text-lg font-semibold text-baby-blue mb-4">Quick Add</h3>
+              <h3 className="text-lg font-semibold text-baby-blue mb-4">SOL - Your AI Assistant</h3>
               <VoiceCommand onChat={(message) => {
-                console.log('Chat:', message);
+                console.log('Chat with SOL:', message);
               }} />
             </div>
           )}

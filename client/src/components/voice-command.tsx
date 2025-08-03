@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Send, Type } from 'lucide-react';
+import { Send, Volume2, VolumeX } from 'lucide-react';
 import { parseVoiceCommand } from '@/hooks/use-voice';
+import { useTextToSpeech } from '@/hooks/use-text-to-speech';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
@@ -15,7 +16,9 @@ interface VoiceCommandProps {
 export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
   const [commandText, setCommandText] = useState('');
   const [lastCommand, setLastCommand] = useState<string>('');
+  const [lastResponse, setLastResponse] = useState<string>('');
   const { toast } = useToast();
+  const { speak, stop, isSpeaking, isSupported: ttsSupported } = useTextToSpeech();
   const queryClient = useQueryClient();
 
   const createProjectMutation = useMutation({
@@ -46,6 +49,13 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
     },
   });
 
+  const solRespond = (message: string) => {
+    setLastResponse(message);
+    if (ttsSupported) {
+      speak(message);
+    }
+  };
+
   const handleSubmitCommand = () => {
     if (!commandText.trim()) return;
     
@@ -61,10 +71,7 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
             deadline: command.deadline ? new Date(command.deadline).toISOString() : null,
             description: null
           });
-          toast({
-            title: "Project created",
-            description: `"${command.content}"`,
-          });
+          solRespond(`I've created the project "${command.content}" for you. It's been added to your project board.`);
         }
         break;
 
@@ -78,28 +85,24 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
             category: 'work',
             estimatedMinutes: 45
           });
-          toast({
-            title: "Task created",
-            description: `"${command.content}"`,
-          });
+          solRespond(`Task "${command.content}" has been added to your smart queue. I've prioritized it based on your current workload.`);
         }
         break;
 
       case 'chat':
         if (onChat) {
           onChat(command.content);
+          solRespond("I'm thinking about that. Let me help you prioritize your next steps.");
         }
-        toast({
-          title: "Chat message",
-          description: `"${command.content}"`,
-        });
         break;
 
       case 'unknown':
-        toast({
-          title: "Command processed",
-          description: `Input: "${commandText}"`,
-        });
+        // Try to be helpful with unrecognized commands
+        if (commandText.toLowerCase().includes('help') || commandText.toLowerCase().includes('what')) {
+          solRespond("I can help you add tasks and projects. Try saying 'Add task: call dentist' or 'Create project: website redesign'. What would you like to work on?");
+        } else {
+          solRespond(`I heard "${commandText}" but I'm not sure what you'd like me to do. Try starting with 'Add task' or 'Create project'.`);
+        }
         break;
     }
     
@@ -115,7 +118,7 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
           <Input
             value={commandText}
             onChange={(e) => setCommandText(e.target.value)}
-            placeholder="Add task: Call dentist"
+            placeholder="Speak to SOL: Add task: Call dentist"
             className="bg-navy border-blue-grotto/50 text-baby-blue"
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
@@ -131,10 +134,40 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
         >
           <Send className="w-4 h-4" />
         </Button>
+        {ttsSupported && (
+          <Button
+            onClick={() => isSpeaking ? stop() : speak("Hi Chris, I'm SOL, your AI assistant. I'm ready to help you prioritize and manage your tasks.")}
+            variant="outline"
+            className="border-blue-grotto/30 text-blue-green hover:bg-blue-grotto/20"
+          >
+            {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+          </Button>
+        )}
       </div>
 
+      {lastResponse && (
+        <div className="glass-effect p-4 rounded-lg border border-blue-grotto/30 bg-blue-grotto/10">
+          <div className="flex items-start justify-between">
+            <div className="flex-1">
+              <div className="text-xs text-blue-green mb-1">SOL says:</div>
+              <div className="text-baby-blue text-sm">{lastResponse}</div>
+            </div>
+            {ttsSupported && (
+              <Button
+                onClick={() => isSpeaking ? stop() : speak(lastResponse)}
+                variant="ghost"
+                size="sm"
+                className="ml-2 text-blue-green hover:text-blue-grotto"
+              >
+                {isSpeaking ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="text-xs text-blue-green/70">
-        Examples: "Add task: Call dentist" or "Create project: Website redesign"
+        Use Wispr Flow in the text field above to speak to SOL. SOL will respond with voice.
       </div>
     </div>
   );

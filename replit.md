@@ -9,7 +9,7 @@ This is a personal AI-powered focus assistant designed for Mac that helps users 
 - **Communication style**: Simple, everyday language
 - **Voice Input**: Uses Wispr Flow for voice-to-text input (4x faster than typing)
 - **Browser**: Primarily uses Chrome, optimized for Chrome compatibility
-- **AI Assistant**: ChatGPT "SOL" with text-to-speech responses for natural conversation
+- **AI Assistant**: SOL with text-to-speech responses for natural conversation - core feature for speaking to the assistant
 
 ## System Architecture
 
