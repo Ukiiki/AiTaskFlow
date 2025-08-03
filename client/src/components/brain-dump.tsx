@@ -243,7 +243,7 @@ Example:
                               className="border-green-400/50 text-green-400 hover:bg-green-400/10"
                             >
                               <Plus className="w-3 h-3 mr-1" />
-                              Add to Queue
+                              Add to Brain Dump
                             </Button>
                           </div>
                         </div>
@@ -251,10 +251,66 @@ Example:
                     </div>
                   )}
                   {extractedTasks.length > 0 && (
-                    <div className="p-3 bg-blue-grotto/10 rounded-lg">
-                      <p className="text-xs text-blue-green">
-                        <strong>Next:</strong> Copy tasks to SOL's chat for detailed breakdown with priorities and deadlines.
-                      </p>
+                    <div className="space-y-3">
+                      <div className="p-3 bg-blue-grotto/10 rounded-lg">
+                        <p className="text-xs text-blue-green mb-2">
+                          <strong>Next Steps:</strong>
+                        </p>
+                        <ul className="text-xs text-blue-green space-y-1">
+                          <li>• Add individual tasks to Brain Dump for detailed setup</li>
+                          <li>• Or create all as basic tasks and refine later</li>
+                        </ul>
+                      </div>
+                      <div className="flex space-x-2">
+                        <Button
+                          onClick={() => {
+                            extractedTasks.forEach(task => {
+                              addItemMutation.mutate(task);
+                            });
+                            setExtractedTasks([]);
+                            setBulkText("");
+                          }}
+                          className="flex-1 bg-blue-grotto text-navy hover:bg-blue-green"
+                          disabled={addItemMutation.isPending}
+                        >
+                          <Plus className="w-4 h-4 mr-2" />
+                          Add All to Brain Dump
+                        </Button>
+                        <Button
+                          onClick={async () => {
+                            try {
+                              for (const task of extractedTasks) {
+                                await apiRequest("POST", "/api/tasks", {
+                                  title: task,
+                                  description: "",
+                                  priority: "medium",
+                                  category: "work",
+                                  energyRequired: "medium",
+                                  estimatedMinutes: 45
+                                });
+                              }
+                              queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+                              setExtractedTasks([]);
+                              setBulkText("");
+                              toast({
+                                title: "Tasks Created!",
+                                description: `Created ${extractedTasks.length} tasks. You can refine them in your Smart Queue.`,
+                              });
+                            } catch (error) {
+                              toast({
+                                title: "Creation Failed",
+                                description: "Couldn't create tasks. Try adding to Brain Dump instead.",
+                                variant: "destructive",
+                              });
+                            }
+                          }}
+                          variant="outline"
+                          className="flex-1 border-green-400/50 text-green-400 hover:bg-green-400/10"
+                        >
+                          <Zap className="w-4 h-4 mr-2" />
+                          Create All as Basic Tasks
+                        </Button>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -338,11 +394,16 @@ Example:
             <ArrowRight className="w-5 h-5 text-blue-grotto mt-0.5" />
             <div>
               <h4 className="text-baby-blue font-medium text-sm mb-1">
-                Pro Tip: Let SOL Help Organize
+                Working with Whole Lists
               </h4>
-              <p className="text-blue-green text-xs leading-relaxed">
-                Copy any brain dump item and paste it into SOL's chat. Say "Help me turn this into proper tasks and projects" and SOL will break it down into actionable items with priorities and deadlines.
-              </p>
+              <div className="text-blue-green text-xs leading-relaxed space-y-2">
+                <p><strong>For individual items:</strong> Use "Create Task" to get SOL's detailed analysis with priorities and deadlines.</p>
+                <p><strong>For whole lists:</strong> Use Bulk Text tab → Extract Tasks → then either:</p>
+                <ul className="ml-4 space-y-1">
+                  <li>• "Add All to Brain Dump" for individual detailed setup later</li>
+                  <li>• "Create All as Basic Tasks" for quick batch creation</li>
+                </ul>
+              </div>
             </div>
           </div>
         </CardContent>
