@@ -48,6 +48,7 @@ The application follows a full-stack architecture with a clear separation betwee
 - **Timer Type**: Pomodoro-style focus sessions (default 45 minutes)
 - **Visual Elements**: Liquid-style progress indicator, always-on-top red banner
 - **Picture-in-Picture**: Draggable floating timer window
+- **SOL Integration**: Real-time voice conversation for task guidance and motivation
 - **Smart Reminders**: SOL voice reminders with customizable intervals (5-60 minutes)
 - **Reminder Styles**: Gentle, moderate, or firm interruptions based on user preference
 - **Custom Messages**: Ability to send instant voice reminders through SOL

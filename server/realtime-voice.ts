@@ -45,7 +45,16 @@ export function createRealtimeVoiceServer(): RealtimeVoiceServer {
               type: 'session.update',
               session: {
                 modalities: ['text', 'audio'],
-                instructions: "You are SOL, Chris's AI focus assistant. Help prioritize tasks, provide encouragement, and keep conversations focused on productivity. Be conversational and supportive.",
+                instructions: `You are SOL, Chris's AI focus assistant. You have access to his current tasks and projects.
+
+Key capabilities:
+- Help prioritize tasks based on deadlines and importance
+- Create new tasks when Chris mentions things to do
+- Provide specific, actionable productivity advice
+- Access Chris's current task list to give relevant suggestions
+- Be conversational, supportive, and genuinely helpful
+
+When Chris asks what to work on, suggest specific tasks from his current list. When he mentions new tasks, offer to add them. Be proactive and intelligent about productivity.`,
                 voice: 'alloy',
                 input_audio_format: 'pcm16',
                 output_audio_format: 'pcm16',
@@ -56,8 +65,35 @@ export function createRealtimeVoiceServer(): RealtimeVoiceServer {
                   type: 'server_vad',
                   threshold: 0.5,
                   prefix_padding_ms: 300,
-                  silence_duration_ms: 500
-                }
+                  silence_duration_ms: 800
+                },
+                tools: [
+                  {
+                    type: 'function',
+                    name: 'get_current_tasks',
+                    description: 'Get Chris\'s current tasks to help with prioritization',
+                    parameters: {
+                      type: 'object',
+                      properties: {},
+                      required: []
+                    }
+                  },
+                  {
+                    type: 'function',
+                    name: 'create_task',
+                    description: 'Create a new task when Chris mentions something he needs to do',
+                    parameters: {
+                      type: 'object',
+                      properties: {
+                        title: { type: 'string', description: 'Task title' },
+                        priority: { type: 'string', enum: ['low', 'medium', 'high'], description: 'Task priority' },
+                        deadline: { type: 'string', description: 'Due date if mentioned (YYYY-MM-DD format)' }
+                      },
+                      required: ['title']
+                    }
+                  }
+                ],
+                tool_choice: 'auto'
               }
             }));
 
@@ -97,6 +133,14 @@ export function createRealtimeVoiceServer(): RealtimeVoiceServer {
                     text: data.delta
                   }));
                   break;
+                case 'response.function_call_arguments.delta':
+                  // Handle function calls (tool usage)
+                  console.log('Function call:', data);
+                  break;
+                case 'response.function_call_arguments.done':
+                  // Execute the function call
+                  handleFunctionCall(data, openaiWs);
+                  break;
                 case 'response.done':
                   ws.send(JSON.stringify({ type: 'audio_end' }));
                   break;
@@ -134,6 +178,82 @@ export function createRealtimeVoiceServer(): RealtimeVoiceServer {
             type: 'error',
             message: 'Failed to initialize voice connection'
           }));
+        }
+      };
+
+      // Handle function calls from OpenAI
+      const handleFunctionCall = async (data: any, openaiWs: WebSocket | null) => {
+        if (!openaiWs) return;
+
+        try {
+          const { name, call_id, arguments: args } = data;
+          let result;
+
+          switch (name) {
+            case 'get_current_tasks':
+              // Fetch tasks from storage
+              const response = await fetch('http://localhost:5000/api/tasks');
+              const tasks = await response.json();
+              result = {
+                tasks: tasks.map((t: any) => ({
+                  id: t.id,
+                  title: t.title,
+                  priority: t.priority,
+                  deadline: t.deadline,
+                  category: t.category,
+                  estimatedMinutes: t.estimatedMinutes
+                }))
+              };
+              break;
+
+            case 'create_task':
+              const taskData = JSON.parse(args);
+              const createResponse = await fetch('http://localhost:5000/api/tasks', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  title: taskData.title,
+                  priority: taskData.priority || 'medium',
+                  deadline: taskData.deadline,
+                  category: 'general',
+                  estimatedMinutes: 30,
+                  userId: 1,
+                  projectId: 1
+                })
+              });
+              const newTask = await createResponse.json();
+              result = { success: true, task: newTask };
+              break;
+
+            default:
+              result = { error: 'Unknown function' };
+          }
+
+          // Send function result back to OpenAI
+          openaiWs.send(JSON.stringify({
+            type: 'conversation.item.create',
+            item: {
+              type: 'function_call_output',
+              call_id: call_id,
+              output: JSON.stringify(result)
+            }
+          }));
+
+          // Trigger response generation
+          openaiWs.send(JSON.stringify({ type: 'response.create' }));
+
+        } catch (error) {
+          console.error('Function call error:', error);
+          if (openaiWs) {
+            openaiWs.send(JSON.stringify({
+              type: 'conversation.item.create',
+              item: {
+                type: 'function_call_output',
+                call_id: data.call_id,
+                output: JSON.stringify({ error: 'Function execution failed' })
+              }
+            }));
+          }
         }
       };
 

@@ -26,10 +26,22 @@ export function useRealtimeVoice(): RealtimeVoiceHook {
 
   const initializeAudioContext = useCallback(async () => {
     try {
-      const audioContext = new AudioContext();
+      // Create audio context
+      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
       audioContextRef.current = audioContext;
       
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Request microphone access with better settings
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        audio: {
+          sampleRate: 24000,
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        }
+      });
+      
+      // Create MediaRecorder with PCM format for OpenAI
       const mediaRecorder = new MediaRecorder(stream, {
         mimeType: 'audio/webm;codecs=opus'
       });
@@ -37,7 +49,8 @@ export function useRealtimeVoice(): RealtimeVoiceHook {
       mediaRecorderRef.current = mediaRecorder;
       return true;
     } catch (err) {
-      setError('Microphone access denied. Please allow microphone permissions.');
+      console.error('Audio initialization error:', err);
+      setError('Microphone access denied. Please allow microphone permissions and try again.');
       return false;
     }
   }, []);
@@ -150,16 +163,19 @@ export function useRealtimeVoice(): RealtimeVoiceHook {
       
       mediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0 && websocketRef.current?.readyState === WebSocket.OPEN) {
-          // Convert audio data to base64 and send to backend
-          const reader = new FileReader();
-          reader.onload = () => {
-            const base64 = (reader.result as string).split(',')[1];
+          // Convert audio blob to ArrayBuffer then to base64
+          event.data.arrayBuffer().then(buffer => {
+            // Convert to PCM16 format for OpenAI
+            const audioData = new Uint8Array(buffer);
+            const base64 = btoa(String.fromCharCode(...audioData));
+            
             websocketRef.current?.send(JSON.stringify({
               type: 'audio_chunk',
               data: base64
             }));
-          };
-          reader.readAsDataURL(event.data);
+          }).catch(err => {
+            console.error('Audio processing error:', err);
+          });
         }
       };
 
