@@ -142,6 +142,21 @@ export default function Dashboard() {
             </TabsList>
             
             <TabsContent value="dashboard">
+              {/* Top Priority: Timer Always Visible */}
+              <div className="mb-8">
+                <FocusTimer 
+                  currentTask={currentTask}
+                  timeRemaining={timeRemaining}
+                  isRunning={isRunning}
+                  onStart={startTimer}
+                  onPause={pauseTimer}
+                  onComplete={() => {
+                    // Mark task as completed
+                    resetTimer();
+                  }}
+                />
+              </div>
+
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 
                 {/* AI Chat Interface */}
@@ -153,20 +168,8 @@ export default function Dashboard() {
                   />
                 </div>
 
-                {/* Focus Timer & Tasks */}
+                {/* Tasks - Intelligently Sorted */}
                 <div className="space-y-6">
-                  <FocusTimer 
-                    currentTask={currentTask}
-                    timeRemaining={timeRemaining}
-                    isRunning={isRunning}
-                    onStart={startTimer}
-                    onPause={pauseTimer}
-                    onComplete={() => {
-                      // Mark task as completed
-                      resetTimer();
-                    }}
-                  />
-                  
                   <TaskList 
                     tasks={tasks}
                     onTaskSelect={setCurrentTask}

@@ -23,7 +23,64 @@ export function TaskList({ tasks, onTaskSelect, currentTaskId }: TaskListProps) 
     estimatedMinutes: 45,
   });
 
-  const upcomingTasks = tasks.filter(task => !task.completed && task.id !== currentTaskId);
+  // Intelligent task sorting based on urgency, priority, and time context
+  const sortTasksIntelligently = (tasks: Task[]) => {
+    const now = new Date();
+    const currentHour = now.getHours();
+    
+    return tasks.sort((a, b) => {
+      // 1. High priority tasks with approaching deadlines come first
+      const aUrgent = isUrgent(a);
+      const bUrgent = isUrgent(b);
+      if (aUrgent && !bUrgent) return -1;
+      if (!aUrgent && bUrgent) return 1;
+      
+      // 2. Sort by deadline proximity
+      if (a.deadline && b.deadline) {
+        const aDays = Math.ceil((new Date(a.deadline).getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        const bDays = Math.ceil((new Date(b.deadline).getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        if (aDays !== bDays) return aDays - bDays;
+      }
+      if (a.deadline && !b.deadline) return -1;
+      if (!a.deadline && b.deadline) return 1;
+      
+      // 3. Consider energy requirements vs time of day
+      if (currentHour >= 9 && currentHour <= 12) {
+        // Morning: prioritize high-energy tasks
+        if (a.energyRequired === 'high' && b.energyRequired !== 'high') return -1;
+        if (a.energyRequired !== 'high' && b.energyRequired === 'high') return 1;
+      } else if (currentHour >= 13 && currentHour <= 16) {
+        // Afternoon: balance medium energy tasks
+        if (a.energyRequired === 'medium' && b.energyRequired !== 'medium') return -1;
+        if (a.energyRequired !== 'medium' && b.energyRequired === 'medium') return 1;
+      } else {
+        // Evening: prioritize low-energy tasks
+        if (a.energyRequired === 'low' && b.energyRequired !== 'low') return -1;
+        if (a.energyRequired !== 'low' && b.energyRequired === 'low') return 1;
+      }
+      
+      // 4. Priority level
+      const priorityOrder = { high: 3, medium: 2, low: 1 };
+      const aPriority = priorityOrder[a.priority as keyof typeof priorityOrder];
+      const bPriority = priorityOrder[b.priority as keyof typeof priorityOrder];
+      if (aPriority !== bPriority) return bPriority - aPriority;
+      
+      // 5. Shorter tasks first (productivity boost)
+      return (a.estimatedMinutes || 0) - (b.estimatedMinutes || 0);
+    });
+  };
+
+  const isUrgent = (task: Task) => {
+    if (!task.deadline) return task.priority === 'high';
+    const deadline = new Date(task.deadline);
+    const now = new Date();
+    const hoursUntilDeadline = (deadline.getTime() - now.getTime()) / (1000 * 60 * 60);
+    return hoursUntilDeadline <= 24 || task.priority === 'high';
+  };
+
+  const upcomingTasks = sortTasksIntelligently(
+    tasks.filter(task => !task.completed && task.id !== currentTaskId)
+  );
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
@@ -34,7 +91,7 @@ export function TaskList({ tasks, onTaskSelect, currentTaskId }: TaskListProps) 
     }
   };
 
-  const formatDeadline = (deadline: string | null) => {
+  const formatDeadline = (deadline: string | Date | null) => {
     if (!deadline) return "No deadline";
     const date = new Date(deadline);
     const now = new Date();
@@ -61,25 +118,46 @@ export function TaskList({ tasks, onTaskSelect, currentTaskId }: TaskListProps) 
 
   return (
     <div className="glass-effect rounded-xl shadow-lg p-6">
-      <h3 className="text-lg font-semibold text-baby-blue mb-4">Next Up</h3>
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-lg font-semibold text-baby-blue">Smart Queue</h3>
+        <div className="text-xs text-blue-green/70">
+          AI-sorted by urgency & energy
+        </div>
+      </div>
       
       <div className="space-y-3">
-        {upcomingTasks.slice(0, 4).map((task) => (
-          <div
-            key={task.id}
-            onClick={() => onTaskSelect(task)}
-            className="flex items-center justify-between p-3 bg-navy-dark/20 rounded-lg border border-blue-grotto/10 hover:border-blue-green/30 hover:bg-navy-dark/30 transition-all cursor-pointer backdrop-blur-sm"
-          >
-            <div className="flex items-center space-x-3">
-              <div className={`w-2 h-2 rounded-full ${getPriorityColor(task.priority)}`}></div>
-              <div>
-                <p className="text-baby-blue font-medium text-sm">{task.title}</p>
-                <p className="text-blue-green text-xs">{formatDeadline(task.deadline)}</p>
+        {upcomingTasks.slice(0, 4).map((task, index) => {
+          const urgent = isUrgent(task);
+          return (
+            <div
+              key={task.id}
+              onClick={() => onTaskSelect(task)}
+              className={`relative flex items-center justify-between p-3 rounded-lg border transition-all cursor-pointer backdrop-blur-sm ${
+                urgent 
+                  ? 'bg-red-400/10 border-red-400/30 hover:border-red-400/50 animate-pulse' 
+                  : 'bg-navy-dark/20 border-blue-grotto/10 hover:border-blue-green/30 hover:bg-navy-dark/30'
+              }`}
+            >
+              {index === 0 && (
+                <div className="absolute -left-1 top-0 bottom-0 w-1 bg-blue-grotto rounded-r"></div>
+              )}
+              <div className="flex items-center space-x-3">
+                <div className={`w-2 h-2 rounded-full ${getPriorityColor(task.priority)} ${urgent ? 'animate-pulse' : ''}`}></div>
+                <div>
+                  <h4 className="text-baby-blue font-medium text-sm">{task.title}</h4>
+                  <div className="flex items-center space-x-2">
+                    <p className="text-blue-green text-xs">{formatDeadline(task.deadline)}</p>
+                    {urgent && <span className="text-red-400 text-xs">🔥 URGENT</span>}
+                  </div>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-baby-blue text-xs font-mono">{task.estimatedMinutes || 0}m</p>
+                <p className="text-blue-green text-xs capitalize">{task.energyRequired}</p>
               </div>
             </div>
-            <div className="text-xs text-blue-green capitalize">{task.priority}</div>
-          </div>
-        ))}
+          );
+        })}
         
         {upcomingTasks.length === 0 && (
           <div className="text-center py-8">
@@ -88,6 +166,7 @@ export function TaskList({ tasks, onTaskSelect, currentTaskId }: TaskListProps) 
         )}
       </div>
       
+      {/* Add Task Dialog */}
       <Dialog open={isAddingTask} onOpenChange={setIsAddingTask}>
         <DialogTrigger asChild>
           <Button 
