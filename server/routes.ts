@@ -229,14 +229,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const suggestion = {
         title: content.length > 60 ? content.substring(0, 60).trim() + "..." : content,
-        description: isLargeTask ? `${content}\n\nSOL suggests: This appears to be a large task that should be broken into smaller daily chunks of 1-2 hours each.` : content,
+        description: estimatedMinutes > 2880 
+          ? `${content}\n\nSOL suggests: This appears to be a large project that should be added to your Project Board and broken into smaller tasks.`
+          : isLargeTask 
+            ? `${content}\n\nSOL suggests: This appears to be a large task that should be broken into smaller daily chunks of 1-2 hours each.`
+            : content,
         priority,
         estimatedMinutes,
         category: "work" as const,
         energyRequired: isLargeTask ? "high" : "medium" as const,
-        reasoning: isLargeTask 
-          ? `This appears to be a complex, multi-day task. I've estimated ${Math.ceil(estimatedMinutes / 60)} hours total. Consider breaking this into smaller daily chunks.`
-          : `Based on the content complexity and keywords, I've suggested a ${estimatedMinutes}-minute task with ${priority} priority.`
+        reasoning: estimatedMinutes > 2880
+          ? `This appears to be a complex, multi-week project. I've estimated ${Math.ceil(estimatedMinutes / 60)} hours total (${Math.ceil(estimatedMinutes / 480)} weeks). This should be a Project with smaller tasks underneath.`
+          : isLargeTask 
+            ? `This appears to be a complex, multi-day task. I've estimated ${Math.ceil(estimatedMinutes / 60)} hours total. Consider breaking this into smaller daily chunks.`
+            : `Based on the content complexity and keywords, I've suggested a ${estimatedMinutes}-minute task with ${priority} priority.`
       };
       
       res.json(suggestion);

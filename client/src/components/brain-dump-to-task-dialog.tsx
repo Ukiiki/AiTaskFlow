@@ -18,6 +18,8 @@ interface BrainDumpToTaskDialogProps {
   brainDumpId: number;
 }
 
+type ItemType = 'task' | 'project';
+
 interface AITaskSuggestion {
   title: string;
   description: string;
@@ -32,6 +34,7 @@ interface AITaskSuggestion {
 export function BrainDumpToTaskDialog({ isOpen, onClose, brainDumpContent, brainDumpId }: BrainDumpToTaskDialogProps) {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [aiSuggestion, setAiSuggestion] = useState<AITaskSuggestion | null>(null);
+  const [itemType, setItemType] = useState<ItemType>('task');
   const [taskData, setTaskData] = useState({
     title: "",
     description: "",
@@ -53,6 +56,12 @@ export function BrainDumpToTaskDialog({ isOpen, onClose, brainDumpContent, brain
       const suggestion = await response.json();
       
       setAiSuggestion(suggestion);
+      
+      // Auto-detect if this should be a project
+      if (suggestion.estimatedMinutes > 2880) { // More than 48 hours = definitely a project
+        setItemType('project');
+      }
+      
       setTaskData({
         title: suggestion.title,
         description: suggestion.description,
@@ -65,9 +74,11 @@ export function BrainDumpToTaskDialog({ isOpen, onClose, brainDumpContent, brain
 
       toast({
         title: "SOL Analysis Complete",
-        description: suggestion.estimatedMinutes > 480 
-          ? "Large task detected - SOL suggests breaking this into smaller daily chunks"
-          : "Task details have been suggested based on your content.",
+        description: suggestion.estimatedMinutes > 2880 
+          ? "Large project detected - SOL suggests adding to your Project Board"
+          : suggestion.estimatedMinutes > 480 
+            ? "Large task detected - SOL suggests breaking this into smaller daily chunks"
+            : "Task details have been suggested based on your content.",
       });
     } catch (error) {
       toast({
@@ -80,51 +91,72 @@ export function BrainDumpToTaskDialog({ isOpen, onClose, brainDumpContent, brain
     }
   };
 
-  const createTaskMutation = useMutation({
+  const createItemMutation = useMutation({
     mutationFn: async () => {
       const deadline = taskData.deadline ? new Date(taskData.deadline).toISOString() : null;
       
-      // Create the task
-      const taskResponse = await apiRequest("POST", "/api/tasks", {
-        ...taskData,
-        deadline,
-      });
-      
-      // Mark brain dump item as processed
-      await apiRequest("PATCH", `/api/brain-dump/${brainDumpId}`, {
-        processed: true
-      });
+      if (itemType === 'project') {
+        // Create the project
+        const projectResponse = await apiRequest("POST", "/api/projects", {
+          title: taskData.title,
+          description: taskData.description,
+          priority: taskData.priority,
+          deadline,
+        });
+        
+        // Mark brain dump item as processed
+        await apiRequest("PATCH", `/api/brain-dump/${brainDumpId}`, {
+          processed: true
+        });
 
-      return taskResponse.json();
+        return projectResponse.json();
+      } else {
+        // Create the task
+        const taskResponse = await apiRequest("POST", "/api/tasks", {
+          ...taskData,
+          deadline,
+        });
+        
+        // Mark brain dump item as processed
+        await apiRequest("PATCH", `/api/brain-dump/${brainDumpId}`, {
+          processed: true
+        });
+
+        return taskResponse.json();
+      }
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      if (itemType === 'project') {
+        queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      } else {
+        queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      }
       queryClient.invalidateQueries({ queryKey: ["/api/brain-dump"] });
       toast({
-        title: "Task Created!",
-        description: "Your brain dump item has been converted to a proper task.",
+        title: `${itemType === 'project' ? 'Project' : 'Task'} Created!`,
+        description: `Your brain dump item has been converted to a ${itemType === 'project' ? 'project on your Project Board' : 'proper task'}.`,
       });
       onClose();
     },
     onError: () => {
       toast({
         title: "Creation Failed",
-        description: "Couldn't create the task. Please try again.",
+        description: `Couldn't create the ${itemType}. Please try again.`,
         variant: "destructive",
       });
     },
   });
 
-  const handleCreateTask = () => {
+  const handleCreateItem = () => {
     if (!taskData.title.trim()) {
       toast({
         title: "Title Required",
-        description: "Please enter a task title.",
+        description: `Please enter a ${itemType} title.`,
         variant: "destructive",
       });
       return;
     }
-    createTaskMutation.mutate();
+    createItemMutation.mutate();
   };
 
   // Auto-analyze when dialog opens
@@ -140,7 +172,7 @@ export function BrainDumpToTaskDialog({ isOpen, onClose, brainDumpContent, brain
         <DialogHeader>
           <DialogTitle className="text-baby-blue flex items-center space-x-2">
             <Brain className="w-5 h-5" />
-            <span>Convert to Smart Task</span>
+            <span>Create Task or Project</span>
           </DialogTitle>
         </DialogHeader>
 
@@ -151,6 +183,32 @@ export function BrainDumpToTaskDialog({ isOpen, onClose, brainDumpContent, brain
             <p className="text-baby-blue text-sm leading-relaxed">
               {brainDumpContent}
             </p>
+          </div>
+
+          {/* Type Selection */}
+          <div className="flex space-x-2 mb-4">
+            <Button
+              type="button"
+              variant={itemType === 'task' ? 'default' : 'outline'}
+              onClick={() => setItemType('task')}
+              className={itemType === 'task' 
+                ? 'bg-blue-grotto text-navy' 
+                : 'border-blue-grotto/50 text-blue-grotto hover:bg-blue-grotto/10'
+              }
+            >
+              Create Task
+            </Button>
+            <Button
+              type="button"
+              variant={itemType === 'project' ? 'default' : 'outline'}
+              onClick={() => setItemType('project')}
+              className={itemType === 'project' 
+                ? 'bg-purple-500 text-white' 
+                : 'border-purple-500/50 text-purple-400 hover:bg-purple-500/10'
+              }
+            >
+              Create Project
+            </Button>
           </div>
 
           {/* SOL Analysis */}
@@ -268,7 +326,26 @@ export function BrainDumpToTaskDialog({ isOpen, onClose, brainDumpContent, brain
         </div>
 
         <DialogFooter className="flex flex-col space-y-2">
-          {taskData.estimatedMinutes > 480 && (
+          {/* Project Recommendation */}
+          {taskData.estimatedMinutes > 2880 && itemType === 'task' && (
+            <div className="p-3 bg-purple-400/10 rounded-lg border border-purple-400/30 mb-2">
+              <div className="flex items-start space-x-2">
+                <div className="w-4 h-4 rounded-full bg-purple-400/20 flex items-center justify-center mt-0.5">
+                  <div className="w-2 h-2 rounded-full bg-purple-400"></div>
+                </div>
+                <div className="flex-1">
+                  <p className="text-purple-400 text-sm font-medium">Large Project Detected</p>
+                  <p className="text-purple-300 text-xs">
+                    This is estimated at {Math.ceil(taskData.estimatedMinutes / 60)} hours ({Math.ceil(taskData.estimatedMinutes / 480)} weeks). 
+                    SOL recommends creating this as a Project on your board, then breaking it into smaller tasks.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+          
+          {/* Large Task Warning */}
+          {taskData.estimatedMinutes > 480 && taskData.estimatedMinutes <= 2880 && itemType === 'task' && (
             <div className="p-3 bg-yellow-400/10 rounded-lg border border-yellow-400/30 mb-2">
               <div className="flex items-start space-x-2">
                 <div className="w-4 h-4 rounded-full bg-yellow-400/20 flex items-center justify-center mt-0.5">
@@ -294,15 +371,23 @@ export function BrainDumpToTaskDialog({ isOpen, onClose, brainDumpContent, brain
               Cancel
             </Button>
             
-            {taskData.estimatedMinutes > 480 ? (
+            {itemType === 'project' ? (
+              <Button
+                onClick={handleCreateItem}
+                disabled={createItemMutation.isPending || !taskData.title.trim()}
+                className="bg-purple-500 text-white hover:bg-purple-600"
+              >
+                {createItemMutation.isPending ? "Creating..." : "Add to Project Board"}
+              </Button>
+            ) : taskData.estimatedMinutes > 480 && taskData.estimatedMinutes <= 2880 ? (
               <>
                 <Button
-                  onClick={handleCreateTask}
-                  disabled={createTaskMutation.isPending || !taskData.title.trim()}
+                  onClick={handleCreateItem}
+                  disabled={createItemMutation.isPending || !taskData.title.trim()}
                   variant="outline"
                   className="border-yellow-400/50 text-yellow-400 hover:bg-yellow-400/10"
                 >
-                  {createTaskMutation.isPending ? "Creating..." : "Create as Large Task"}
+                  {createItemMutation.isPending ? "Creating..." : "Create as Large Task"}
                 </Button>
                 <Button
                   onClick={async () => {
@@ -354,7 +439,7 @@ export function BrainDumpToTaskDialog({ isOpen, onClose, brainDumpContent, brain
                       });
                     }
                   }}
-                  disabled={createTaskMutation.isPending || !taskData.title.trim()}
+                  disabled={createItemMutation.isPending || !taskData.title.trim()}
                   className="bg-blue-grotto text-navy hover:bg-blue-green"
                 >
                   Break Into Daily Chunks (Recommended)
@@ -362,11 +447,11 @@ export function BrainDumpToTaskDialog({ isOpen, onClose, brainDumpContent, brain
               </>
             ) : (
               <Button
-                onClick={handleCreateTask}
-                disabled={createTaskMutation.isPending || !taskData.title.trim()}
+                onClick={handleCreateItem}
+                disabled={createItemMutation.isPending || !taskData.title.trim()}
                 className="bg-blue-grotto text-navy hover:bg-blue-green"
               >
-                {createTaskMutation.isPending ? "Creating..." : "Create Task"}
+                {createItemMutation.isPending ? "Creating..." : "Create Task"}
               </Button>
             )}
           </div>
