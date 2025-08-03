@@ -70,7 +70,7 @@ export function useVoiceRecognition(): VoiceRecognitionHook {
       setIsSupported(true);
       
       const recognition = new SpeechRecognition();
-      recognition.continuous = true; // Keep listening for wake words
+      recognition.continuous = false; // Don't keep listening continuously
       recognition.interimResults = true;
       recognition.lang = 'en-US';
 
@@ -105,28 +105,7 @@ export function useVoiceRecognition(): VoiceRecognitionHook {
 
       recognition.onend = () => {
         setIsListening(false);
-        // Auto-restart for continuous wake word detection (but add stability checks)
-        if (recognitionRef.current && !isStoppingRef.current) {
-          setTimeout(() => {
-            if (recognitionRef.current && !isStoppingRef.current) {
-              try {
-                recognitionRef.current.start();
-              } catch (error) {
-                console.log('Recognition restart failed:', error);
-                // Back off if restart fails repeatedly
-                setTimeout(() => {
-                  if (recognitionRef.current && !isStoppingRef.current) {
-                    try {
-                      recognitionRef.current.start();
-                    } catch (retryError) {
-                      console.log('Recognition retry failed, disabling auto-restart');
-                    }
-                  }
-                }, 2000);
-              }
-            }
-          }, 500);
-        }
+        // Don't auto-restart - let user control when to listen
       };
 
       recognition.onerror = (event: any) => {

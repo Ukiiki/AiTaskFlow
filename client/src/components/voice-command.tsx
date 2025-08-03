@@ -50,56 +50,71 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
   useEffect(() => {
     if (!transcript || !transcript.trim()) return;
     
-    // Simple mode: Process any complete transcript
-    if (isSimpleMode && transcript.length > 10) {
-      const command = parseVoiceCommand(transcript);
-      setLastCommand(transcript);
+    // Wait for a longer, more complete transcript
+    if (isSimpleMode && transcript.length > 5) {
+      // Debounce processing to wait for complete speech
+      const timeoutId = setTimeout(() => {
+        const command = parseVoiceCommand(transcript);
+        setLastCommand(transcript);
 
-      switch (command.type) {
-        case 'project':
-          if (command.content) {
-            createProjectMutation.mutate({
-              title: command.content,
-              priority: command.priority || 'medium',
-              deadline: command.deadline ? new Date(command.deadline).toISOString() : null,
-              description: null
+        switch (command.type) {
+          case 'project':
+            if (command.content) {
+              createProjectMutation.mutate({
+                title: command.content,
+                priority: command.priority || 'medium',
+                deadline: command.deadline ? new Date(command.deadline).toISOString() : null,
+                description: null
+              });
+              toast({
+                title: "Project created",
+                description: `"${command.content}"`,
+              });
+            }
+            break;
+
+          case 'task':
+            if (command.content) {
+              createTaskMutation.mutate({
+                title: command.content,
+                priority: command.priority || 'medium',
+                deadline: command.deadline ? new Date(command.deadline).toISOString() : null,
+                description: null,
+                category: 'work',
+                estimatedMinutes: 45
+              });
+              toast({
+                title: "Task created",
+                description: `"${command.content}"`,
+              });
+            }
+            break;
+
+          case 'chat':
+            if (onChat) {
+              onChat(command.content);
+            }
+            toast({
+              title: "Chat message",
+              description: `"${command.content}"`,
             });
-          }
-          break;
+            break;
 
-        case 'task':
-          if (command.content) {
-            createTaskMutation.mutate({
-              title: command.content,
-              priority: command.priority || 'medium',
-              deadline: command.deadline ? new Date(command.deadline).toISOString() : null,
-              description: null,
-              category: 'work',
-              estimatedMinutes: 45
+          case 'unknown':
+            toast({
+              title: "Voice input received",
+              description: `Heard: "${transcript}"`,
             });
-          }
-          break;
-
-        case 'chat':
-          if (onChat) {
-            onChat(command.content);
-          }
-          break;
-
-        case 'unknown':
-          toast({
-            title: "Command processed",
-            description: `Heard: "${transcript.substring(0, 50)}..."`,
-          });
-          break;
-      }
-      
-      // Auto-stop after processing
-      setTimeout(() => {
+            break;
+        }
+        
+        // Stop listening after processing
         stopListening();
-      }, 1000);
+      }, 2000); // Wait 2 seconds for complete speech
+
+      return () => clearTimeout(timeoutId);
     }
-  }, [transcript, isSimpleMode]);
+  }, [transcript, isSimpleMode, createProjectMutation, createTaskMutation, onChat, toast, stopListening]);
 
   if (!isSupported) {
     return (
@@ -148,7 +163,13 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
         {isListening && (
           <Badge className="bg-green-400/20 text-green-400 border-green-400 animate-pulse">
             <Volume2 className="w-3 h-3 mr-1" />
-            Listening... Speak Now
+            Listening... Speak clearly
+          </Badge>
+        )}
+        
+        {transcript && isListening && (
+          <Badge className="bg-blue-400/20 text-blue-400 border-blue-400">
+            Hearing: "{transcript.substring(0, 30)}..."
           </Badge>
         )}
       </div>
