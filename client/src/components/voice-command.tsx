@@ -115,7 +115,7 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
           <Input
             value={commandText}
             onChange={(e) => setCommandText(e.target.value)}
-            placeholder="Type command: Add task: Call dentist high priority"
+            placeholder="Add task: Call dentist"
             className="bg-navy border-blue-grotto/50 text-baby-blue"
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
@@ -133,27 +133,8 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
         </Button>
       </div>
 
-      {lastCommand && (
-        <div className="glass-effect p-3 rounded-lg border border-green-400/30 bg-green-400/10">
-          <div className="text-xs text-green-400 mb-1">Last Command:</div>
-          <div className="text-green-300 text-sm">{lastCommand}</div>
-        </div>
-      )}
-
-      {/* Simple Instructions */}
-      <div className="p-3 bg-navy-dark/20 rounded-lg border border-blue-grotto/20">
-        <div className="flex items-center space-x-2 mb-2">
-          <Type className="w-4 h-4 text-blue-grotto" />
-          <div className="text-xs text-blue-green">Text Commands (Use with Wispr Flow for voice):</div>
-        </div>
-        <div className="space-y-1 text-xs text-baby-blue">
-          <div>• "Add task: Call dentist high priority"</div>
-          <div>• "Create project: Website redesign due next week"</div>
-          <div>• "What should I work on next?"</div>
-        </div>
-        <div className="mt-2 text-xs text-blue-green/70">
-          Type your command and press Enter or click Send. Use Wispr Flow in this field for voice input.
-        </div>
+      <div className="text-xs text-blue-green/70">
+        Examples: "Add task: Call dentist" or "Create project: Website redesign"
       </div>
     </div>
   );
