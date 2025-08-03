@@ -200,16 +200,45 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/chat/analyze-for-task", async (req, res) => {
     try {
       const { content } = req.body;
-      // For now, return a simple analysis until we implement the full AI analysis
+      
+      // Determine if this is a large, complex task
+      const isLargeTask = content.length > 200 || 
+        content.toLowerCase().includes('project') ||
+        content.toLowerCase().includes('build') ||
+        content.toLowerCase().includes('implement') ||
+        content.toLowerCase().includes('develop') ||
+        content.toLowerCase().includes('create') ||
+        content.toLowerCase().includes('design');
+      
+      // Estimate duration based on content and keywords
+      let estimatedMinutes = Math.ceil(content.length / 8); // Base estimation
+      
+      if (isLargeTask) {
+        estimatedMinutes = Math.max(estimatedMinutes * 5, 480); // At least 8 hours for large tasks
+      } else {
+        estimatedMinutes = Math.min(Math.max(estimatedMinutes, 15), 120); // 15min - 2hrs for regular tasks
+      }
+      
+      // Determine priority based on urgency keywords
+      let priority: "low" | "medium" | "high" = "medium";
+      if (content.toLowerCase().includes('urgent') || content.toLowerCase().includes('asap') || content.toLowerCase().includes('critical')) {
+        priority = "high";
+      } else if (content.toLowerCase().includes('someday') || content.toLowerCase().includes('maybe') || content.toLowerCase().includes('eventually')) {
+        priority = "low";
+      }
+      
       const suggestion = {
-        title: content.length > 50 ? content.substring(0, 50) + "..." : content,
-        description: content,
-        priority: "medium" as const,
-        estimatedMinutes: Math.min(Math.max(Math.ceil(content.length / 10), 15), 120),
+        title: content.length > 60 ? content.substring(0, 60).trim() + "..." : content,
+        description: isLargeTask ? `${content}\n\nSOL suggests: This appears to be a large task that should be broken into smaller daily chunks of 1-2 hours each.` : content,
+        priority,
+        estimatedMinutes,
         category: "work" as const,
-        energyRequired: "medium" as const,
-        reasoning: "Based on the content length and complexity, I've suggested a medium priority task with moderate energy requirements."
+        energyRequired: isLargeTask ? "high" : "medium" as const,
+        reasoning: isLargeTask 
+          ? `This appears to be a complex, multi-day task. I've estimated ${Math.ceil(estimatedMinutes / 60)} hours total. Consider breaking this into smaller daily chunks.`
+          : `Based on the content complexity and keywords, I've suggested a ${estimatedMinutes}-minute task with ${priority} priority.`
       };
+      
       res.json(suggestion);
     } catch (error) {
       console.error("Task analysis error:", error);

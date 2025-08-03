@@ -65,7 +65,9 @@ export function BrainDumpToTaskDialog({ isOpen, onClose, brainDumpContent, brain
 
       toast({
         title: "SOL Analysis Complete",
-        description: "Task details have been suggested based on your content.",
+        description: suggestion.estimatedMinutes > 480 
+          ? "Large task detected - SOL suggests breaking this into smaller daily chunks"
+          : "Task details have been suggested based on your content.",
       });
     } catch (error) {
       toast({
@@ -255,27 +257,119 @@ export function BrainDumpToTaskDialog({ isOpen, onClose, brainDumpContent, brain
                 onChange={(e) => setTaskData({ ...taskData, estimatedMinutes: parseInt(e.target.value) || 45 })}
                 className="bg-navy border-blue-grotto/50 text-baby-blue"
                 min="5"
-                max="480"
+                max="14400"
+                placeholder="45 for short tasks, 2880+ for projects"
               />
+              <p className="text-xs text-blue-green/70 mt-1">
+                Large tasks (480+ min) can be broken into daily chunks by SOL
+              </p>
             </div>
           </div>
         </div>
 
-        <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={onClose}
-            className="border-blue-grotto/30 text-blue-green hover:bg-blue-grotto/10"
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={handleCreateTask}
-            disabled={createTaskMutation.isPending || !taskData.title.trim()}
-            className="bg-blue-grotto text-navy hover:bg-blue-green"
-          >
-            {createTaskMutation.isPending ? "Creating..." : "Create Task"}
-          </Button>
+        <DialogFooter className="flex flex-col space-y-2">
+          {taskData.estimatedMinutes > 480 && (
+            <div className="p-3 bg-yellow-400/10 rounded-lg border border-yellow-400/30 mb-2">
+              <div className="flex items-start space-x-2">
+                <div className="w-4 h-4 rounded-full bg-yellow-400/20 flex items-center justify-center mt-0.5">
+                  <div className="w-2 h-2 rounded-full bg-yellow-400"></div>
+                </div>
+                <div className="flex-1">
+                  <p className="text-yellow-400 text-sm font-medium">Large Task Detected</p>
+                  <p className="text-yellow-300 text-xs">
+                    This task is estimated at {Math.ceil(taskData.estimatedMinutes / 60)} hours. 
+                    SOL recommends breaking this into smaller daily chunks of 1-2 hours each for better progress tracking.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+          
+          <div className="flex space-x-2">
+            <Button
+              variant="outline"
+              onClick={onClose}
+              className="border-blue-grotto/30 text-blue-green hover:bg-blue-grotto/10"
+            >
+              Cancel
+            </Button>
+            
+            {taskData.estimatedMinutes > 480 ? (
+              <>
+                <Button
+                  onClick={handleCreateTask}
+                  disabled={createTaskMutation.isPending || !taskData.title.trim()}
+                  variant="outline"
+                  className="border-yellow-400/50 text-yellow-400 hover:bg-yellow-400/10"
+                >
+                  {createTaskMutation.isPending ? "Creating..." : "Create as Large Task"}
+                </Button>
+                <Button
+                  onClick={async () => {
+                    try {
+                      // Create the main task
+                      const deadline = taskData.deadline ? new Date(taskData.deadline).toISOString() : null;
+                      
+                      await apiRequest("POST", "/api/tasks", {
+                        ...taskData,
+                        deadline,
+                        description: `${taskData.description}\n\n[PARENT TASK - Break into daily chunks]`,
+                        estimatedMinutes: 120, // 2-hour daily chunks
+                      });
+                      
+                      // Create 3 follow-up chunks
+                      const totalHours = Math.ceil(taskData.estimatedMinutes / 60);
+                      const chunks = Math.ceil(totalHours / 2); // 2-hour chunks
+                      
+                      for (let i = 1; i < Math.min(chunks, 4); i++) {
+                        await apiRequest("POST", "/api/tasks", {
+                          title: `${taskData.title} - Day ${i + 1}`,
+                          description: `Continue work on: ${taskData.description}`,
+                          priority: taskData.priority,
+                          deadline: deadline,
+                          estimatedMinutes: 120,
+                          category: taskData.category,
+                          energyRequired: taskData.energyRequired,
+                        });
+                      }
+                      
+                      // Mark brain dump as processed
+                      await apiRequest("PATCH", `/api/brain-dump/${brainDumpId}`, {
+                        processed: true
+                      });
+
+                      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+                      queryClient.invalidateQueries({ queryKey: ["/api/brain-dump"] });
+                      
+                      toast({
+                        title: "Smart Breakdown Created!",
+                        description: `Created ${Math.min(chunks, 4)} daily task chunks for better progress tracking.`,
+                      });
+                      onClose();
+                    } catch (error) {
+                      toast({
+                        title: "Creation Failed",
+                        description: "Couldn't create task breakdown. Try the single task option.",
+                        variant: "destructive",
+                      });
+                    }
+                  }}
+                  disabled={createTaskMutation.isPending || !taskData.title.trim()}
+                  className="bg-blue-grotto text-navy hover:bg-blue-green"
+                >
+                  Break Into Daily Chunks (Recommended)
+                </Button>
+              </>
+            ) : (
+              <Button
+                onClick={handleCreateTask}
+                disabled={createTaskMutation.isPending || !taskData.title.trim()}
+                className="bg-blue-grotto text-navy hover:bg-blue-green"
+              >
+                {createTaskMutation.isPending ? "Creating..." : "Create Task"}
+              </Button>
+            )}
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

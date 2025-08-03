@@ -243,7 +243,7 @@ Example:
                               className="border-green-400/50 text-green-400 hover:bg-green-400/10"
                             >
                               <Plus className="w-3 h-3 mr-1" />
-                              Add to Brain Dump
+                              Add to Setup Queue
                             </Button>
                           </div>
                         </div>
@@ -257,7 +257,7 @@ Example:
                           <strong>Next Steps:</strong>
                         </p>
                         <ul className="text-xs text-blue-green space-y-1">
-                          <li>• Add individual tasks to Brain Dump for detailed setup</li>
+                          <li>• Add to Setup Queue for detailed configuration with SOL</li>
                           <li>• Or create all as basic tasks and refine later</li>
                         </ul>
                       </div>
@@ -274,7 +274,7 @@ Example:
                           disabled={addItemMutation.isPending}
                         >
                           <Plus className="w-4 h-4 mr-2" />
-                          Add All to Brain Dump
+                          Add to Task Setup Queue
                         </Button>
                         <Button
                           onClick={async () => {
@@ -400,7 +400,7 @@ Example:
                 <p><strong>For individual items:</strong> Use "Create Task" to get SOL's detailed analysis with priorities and deadlines.</p>
                 <p><strong>For whole lists:</strong> Use Bulk Text tab → Extract Tasks → then either:</p>
                 <ul className="ml-4 space-y-1">
-                  <li>• "Add All to Brain Dump" for individual detailed setup later</li>
+                  <li>• "Add to Setup Queue" for individual detailed configuration with SOL</li>
                   <li>• "Create All as Basic Tasks" for quick batch creation</li>
                 </ul>
               </div>
