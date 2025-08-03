@@ -132,7 +132,15 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
   }, [transcript, wakeWordActive, wakeWordMode]);
 
   if (!isSupported) {
-    return null;
+    return (
+      <div className="p-4 bg-red-400/10 rounded-lg border border-red-400/30">
+        <div className="text-red-400 text-sm font-medium mb-2">Speech Recognition Not Supported</div>
+        <div className="text-red-300 text-xs">
+          Your browser doesn't support speech recognition. Try using Chrome, Edge, or Safari.
+          <br />Use Wispr Flow for voice input instead.
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -206,15 +214,28 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
         </div>
       )}
 
-      <div className="text-xs text-blue-green">
-        <div className="mb-1">Wake word usage:</div>
-        <ul className="space-y-1 pl-2">
-          <li>• "Hey Flow, add project: Website redesign"</li>
-          <li>• "Flow Flow, create task: Call dentist"</li>
-          <li>• "Hey Flow, what should I work on next?"</li>
-        </ul>
-        <div className="mt-2 text-xs text-blue-green/70">
-          Or use Wispr Flow with any text input field
+      {/* Status Display */}
+      <div className="p-3 bg-navy-dark/20 rounded-lg border border-blue-grotto/20">
+        <div className="text-xs text-blue-green mb-2">Status:</div>
+        <div className="space-y-1">
+          <div className="flex items-center space-x-2">
+            <div className={`w-2 h-2 rounded-full ${isSupported ? 'bg-green-400' : 'bg-red-400'}`}></div>
+            <span className="text-xs text-baby-blue">
+              Speech Recognition: {isSupported ? 'Supported' : 'Not Supported'}
+            </span>
+          </div>
+          <div className="flex items-center space-x-2">
+            <div className={`w-2 h-2 rounded-full ${wakeWordActive ? 'bg-blue-grotto animate-pulse' : 'bg-gray-400'}`}></div>
+            <span className="text-xs text-baby-blue">
+              Wake Word Detection: {wakeWordActive ? 'Active' : 'Inactive'}
+            </span>
+          </div>
+          <div className="flex items-center space-x-2">
+            <div className={`w-2 h-2 rounded-full ${isListening ? 'bg-green-400 animate-pulse' : 'bg-gray-400'}`}></div>
+            <span className="text-xs text-baby-blue">
+              Microphone: {isListening ? 'Listening' : 'Idle'}
+            </span>
+          </div>
         </div>
       </div>
     </div>
