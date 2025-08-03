@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import type { Task } from "@shared/schema";
 
 // Sample tasks data matching the design reference
@@ -10,14 +11,14 @@ const SAMPLE_TASKS: Task[] = [
     title: "Finish quarterly report",
     description: "Complete Q4 business review and financial analysis",
     priority: "high",
-    deadline: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // Tomorrow
+    deadline: new Date(Date.now() + 24 * 60 * 60 * 1000), // Tomorrow
     completed: false,
     completedAt: null,
     energyRequired: "high",
     category: "work",
     estimatedMinutes: 45,
     feedbackHistory: [],
-    createdAt: new Date().toISOString(),
+    createdAt: new Date(),
   },
   {
     id: 2,
@@ -25,14 +26,14 @@ const SAMPLE_TASKS: Task[] = [
     title: "Review design mockups",
     description: "Provide feedback on new UI designs",
     priority: "high",
-    deadline: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // Tomorrow
+    deadline: new Date(Date.now() + 24 * 60 * 60 * 1000), // Tomorrow
     completed: false,
     completedAt: null,
     energyRequired: "medium",
     category: "work",
     estimatedMinutes: 30,
     feedbackHistory: [],
-    createdAt: new Date().toISOString(),
+    createdAt: new Date(),
   },
   {
     id: 3,
@@ -40,14 +41,14 @@ const SAMPLE_TASKS: Task[] = [
     title: "Plan weekend trip",
     description: "Research and book accommodation for next weekend",
     priority: "medium",
-    deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // Next week
+    deadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // Next week
     completed: false,
     completedAt: null,
     energyRequired: "low",
     category: "personal",
     estimatedMinutes: 60,
     feedbackHistory: [],
-    createdAt: new Date().toISOString(),
+    createdAt: new Date(),
   },
   {
     id: 4,
@@ -62,7 +63,7 @@ const SAMPLE_TASKS: Task[] = [
     category: "creative",
     estimatedMinutes: 120,
     feedbackHistory: [],
-    createdAt: new Date().toISOString(),
+    createdAt: new Date(),
   },
   {
     id: 5,
@@ -70,29 +71,49 @@ const SAMPLE_TASKS: Task[] = [
     title: "Client presentation prep",
     description: "Prepare slides for Friday's client meeting",
     priority: "high",
-    deadline: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(), // Friday
+    deadline: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000), // Friday
     completed: false,
     completedAt: null,
     energyRequired: "high",
     category: "work",
     estimatedMinutes: 90,
     feedbackHistory: [],
-    createdAt: new Date().toISOString(),
+    createdAt: new Date(),
   },
 ];
 
 export function useTasks() {
   const [currentTask, setCurrentTask] = useState<Task | null>(null);
+  const queryClient = useQueryClient();
 
-  // In a real app, this would fetch from the API
-  const { data: tasks = SAMPLE_TASKS } = useQuery<Task[]>({
+  // Fetch tasks from API
+  const { data: tasks = [] } = useQuery<Task[]>({
     queryKey: ["/api/tasks"],
-    initialData: SAMPLE_TASKS,
   });
+
+  // Complete task mutation
+  const completeTaskMutation = useMutation({
+    mutationFn: async (taskId: number) => {
+      return apiRequest("PATCH", `/api/tasks/${taskId}`, {
+        completed: true,
+        completedAt: new Date().toISOString()
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/tasks"] });
+      setCurrentTask(null); // Clear current task after completion
+    },
+  });
+
+  const completeTask = (taskId: number) => {
+    completeTaskMutation.mutate(taskId);
+  };
 
   return {
     tasks,
     currentTask,
     setCurrentTask,
+    completeTask,
+    isCompletingTask: completeTaskMutation.isPending,
   };
 }

@@ -19,7 +19,7 @@ import { useFocusReminders } from "@/hooks/use-focus-reminders";
 export default function Dashboard() {
   const [showPiP, setShowPiP] = useState(false);
   const [showVoice, setShowVoice] = useState(false);
-  const { tasks, currentTask, setCurrentTask } = useTasks();
+  const { tasks, currentTask, setCurrentTask, completeTask } = useTasks();
   const { timeRemaining, isRunning, startTimer, pauseTimer, resetTimer } = useTimer();
   const { startReminders, stopReminders } = useFocusReminders();
 
@@ -55,7 +55,9 @@ export default function Dashboard() {
           timeRemaining={timeRemaining}
           onPause={pauseTimer}
           onComplete={() => {
-            // Mark task as completed
+            if (currentTask) {
+              completeTask(currentTask.id);
+            }
             resetTimer();
           }}
         />
@@ -165,7 +167,9 @@ export default function Dashboard() {
                     stopReminders();
                   }}
                   onComplete={() => {
-                    // Mark task as completed
+                    if (currentTask) {
+                      completeTask(currentTask.id);
+                    }
                     resetTimer();
                     stopReminders();
                   }}
