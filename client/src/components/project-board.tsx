@@ -5,11 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CalendarIcon, Plus, Clock, Flag, Target } from "lucide-react";
+import { CalendarIcon, Plus, Flag, Target } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
-import type { Project, Task } from "@shared/schema";
+import type { Project } from "@shared/schema";
+import { motion } from "framer-motion";
 
 const PRIORITY_COLORS = {
   low: "bg-blue-green/20 text-blue-green border-blue-green",
@@ -188,19 +188,78 @@ export function ProjectBoard({ onProjectSelected }: ProjectBoardProps) {
         </Dialog>
       </div>
 
-      {/* Vertical Stack - Dashboard Style */}
+      {/* Responsive Project Layout */}
       <div className="space-y-3">
         {dashboardProjects.map((project, index) => (
-          <div 
-            key={project.id} 
-            className={`glass-effect rounded-lg p-4 border-l-4 cursor-pointer transition-all duration-200 hover:scale-[1.02] ${
+          <motion.div
+            key={project.id}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.1 }}
+            className={`glass-effect rounded-lg p-3 md:p-4 border-l-4 cursor-pointer transition-all duration-200 hover:scale-[1.02] ${
               isUrgent(project.deadline, project.priority) 
                 ? 'border-red-400 bg-red-400/10 shadow-red-400/20 shadow-lg' 
                 : 'border-blue-grotto bg-blue-grotto/5'
             }`}
             onClick={() => onProjectSelected?.(project)}
           >
-            <div className="flex items-center justify-between">
+            {/* Mobile: Stacked Layout */}
+            <div className="block md:hidden space-y-3">
+              <div className="flex items-start justify-between">
+                <h3 className="text-base font-semibold text-baby-blue truncate flex-1 pr-2">
+                  {project.title}
+                </h3>
+                {isUrgent(project.deadline, project.priority) && (
+                  <Flag className="w-4 h-4 text-red-400 animate-pulse flex-shrink-0" />
+                )}
+              </div>
+              
+              <div className="flex flex-wrap gap-2">
+                <Badge className={`${STATUS_COLORS[project.status as keyof typeof STATUS_COLORS]} text-xs`}>
+                  {project.status.replace('_', ' ')}
+                </Badge>
+                <Badge className={`${PRIORITY_COLORS[project.priority as keyof typeof PRIORITY_COLORS]} text-xs`}>
+                  {project.priority}
+                </Badge>
+              </div>
+
+              {project.description && (
+                <p className="text-blue-green text-sm line-clamp-2">
+                  {project.description}
+                </p>
+              )}
+              
+              {project.deadline && (
+                <div className="flex items-center text-sm text-blue-green">
+                  <CalendarIcon className="w-4 h-4 mr-2" />
+                  <span className={isUrgent(project.deadline, project.priority) ? "text-red-400 font-medium" : ""}>
+                    {formatDeadline(project.deadline)}
+                  </span>
+                </div>
+              )}
+              
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  updateProjectMutation.mutate({
+                    id: project.id,
+                    updates: { 
+                      status: project.status === 'not_started' ? 'in_progress' : 
+                             project.status === 'in_progress' ? 'completed' : 'not_started'
+                    }
+                  });
+                }}
+                className="text-blue-grotto hover:bg-blue-grotto/20 text-sm w-full py-2"
+              >
+                {project.status === 'completed' ? 'Restart' : 
+                 project.status === 'in_progress' ? 'Complete' : 'Start'}
+              </Button>
+            </div>
+
+            {/* Desktop: Horizontal Layout */}
+            <div className="hidden md:flex items-center justify-between">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center space-x-2 mb-1">
                   <Badge className={STATUS_COLORS[project.status as keyof typeof STATUS_COLORS]}>
@@ -228,15 +287,12 @@ export function ProjectBoard({ onProjectSelected }: ProjectBoardProps) {
                   <div className="flex items-center text-xs text-blue-green">
                     <CalendarIcon className="w-3 h-3 mr-1" />
                     <span className={isUrgent(project.deadline, project.priority) ? "text-red-400 font-medium" : ""}>
-                      {formatDeadline(project.deadline)}
+                      Due {formatDeadline(project.deadline)}
                     </span>
                   </div>
                 )}
-                
-
               </div>
 
-              {/* Compact Action Buttons */}
               <div className="flex items-center space-x-1 ml-4">
                 <Button
                   size="sm"
@@ -258,7 +314,7 @@ export function ProjectBoard({ onProjectSelected }: ProjectBoardProps) {
                 </Button>
               </div>
             </div>
-          </div>
+          </motion.div>
         ))}
         
         {sortedProjects.length > 4 && (
@@ -270,7 +326,7 @@ export function ProjectBoard({ onProjectSelected }: ProjectBoardProps) {
         )}
 
         {projects.length === 0 && (
-          <div className="col-span-full text-center py-12">
+          <div className="text-center py-12">
             <Target className="w-16 h-16 text-blue-grotto/50 mx-auto mb-4" />
             <h3 className="text-baby-blue text-lg font-medium mb-2">No projects yet</h3>
             <p className="text-blue-green text-sm mb-4">Create your first project to start tracking bigger goals</p>
