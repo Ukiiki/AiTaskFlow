@@ -157,13 +157,12 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
     <div className={`space-y-3 ${className}`}>
       {/* Mode Toggle */}
       <div className="flex items-center justify-between mb-4">
-        <div className="text-sm text-blue-green">Conversation Mode:</div>
+        <div className="text-sm text-muted-foreground">Conversation Mode:</div>
         <div className="flex gap-2">
           <Button
             onClick={() => setUseRealtimeMode(false)}
             variant={!useRealtimeMode ? "default" : "outline"}
             size="sm"
-            className={!useRealtimeMode ? "bg-blue-grotto text-navy" : "border-blue-grotto/30 text-blue-green"}
           >
             Text + Voice
           </Button>
@@ -171,7 +170,6 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
             onClick={toggleRealtimeMode}
             variant={useRealtimeMode ? "default" : "outline"}
             size="sm"
-            className={useRealtimeMode ? "bg-blue-grotto text-navy" : "border-blue-grotto/30 text-blue-green"}
           >
             Speech-to-Speech
           </Button>
@@ -185,11 +183,8 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
             <Button
               onClick={isConnected ? stopConversation : startRealtimeConversation}
               size="lg"
-              className={`${
-                isConnected
-                  ? 'bg-red-500 hover:bg-red-600 text-white'
-                  : 'bg-blue-grotto text-navy hover:bg-blue-green'
-              } transition-all duration-200`}
+              variant={isConnected ? "destructive" : "default"}
+              className="transition-all duration-200"
             >
               {isConnected ? (
                 <>
@@ -228,29 +223,29 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
 
           {/* Live Transcript */}
           {lastTranscript && (
-            <div className="glass-effect p-3 rounded-lg border border-blue-400/30 bg-blue-400/10">
-              <div className="text-xs text-blue-400 mb-1">You said:</div>
-              <div className="text-blue-200 text-sm">"{lastTranscript}"</div>
+            <div className="clean-card p-3">
+              <div className="text-xs text-muted-foreground mb-1">You said:</div>
+              <div className="text-sm">"{lastTranscript}"</div>
             </div>
           )}
 
           {/* Live Response */}
           {realtimeResponse && (
-            <div className="glass-effect p-3 rounded-lg border border-green-400/30 bg-green-400/10">
-              <div className="text-xs text-green-400 mb-1">SOL responded:</div>
-              <div className="text-green-200 text-sm">"{realtimeResponse}"</div>
+            <div className="clean-card p-3">
+              <div className="text-xs text-muted-foreground mb-1">SOL responded:</div>
+              <div className="text-sm">"{realtimeResponse}"</div>
             </div>
           )}
 
           {/* Error Display */}
           {realtimeError && (
-            <div className="glass-effect p-3 rounded-lg border border-red-400/30 bg-red-400/10">
-              <div className="text-xs text-red-400 mb-1">Error:</div>
-              <div className="text-red-300 text-sm">{realtimeError}</div>
+            <div className="clean-card p-3 border-destructive">
+              <div className="text-xs text-destructive mb-1">Error:</div>
+              <div className="text-destructive text-sm">{realtimeError}</div>
             </div>
           )}
 
-          <div className="text-xs text-blue-green/70 text-center">
+          <div className="text-xs text-muted-foreground text-center">
             Real-time speech-to-speech conversation with SOL using OpenAI's Realtime API. Speak naturally!
           </div>
         </div>
@@ -263,7 +258,6 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
                 value={commandText}
                 onChange={(e) => setCommandText(e.target.value)}
                 placeholder="Speak to SOL: Add task: Call dentist"
-                className="bg-navy border-blue-grotto/50 text-baby-blue"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
                     handleSubmitCommand();
@@ -274,7 +268,6 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
             <Button
               onClick={handleSubmitCommand}
               disabled={!commandText.trim()}
-              className="bg-blue-grotto text-navy hover:bg-blue-green"
             >
               <Send className="w-4 h-4" />
             </Button>
@@ -282,7 +275,6 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
               <Button
                 onClick={() => isSpeaking ? stop() : speak("Hi Chris, I'm SOL, your AI assistant. I'm ready to help you prioritize and manage your tasks.")}
                 variant="outline"
-                className="border-blue-grotto/30 text-blue-green hover:bg-blue-grotto/20"
               >
                 {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
               </Button>
@@ -290,18 +282,18 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
           </div>
 
           {lastResponse && (
-            <div className="glass-effect p-4 rounded-lg border border-blue-grotto/30 bg-blue-grotto/10">
+            <div className="clean-card p-4">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
-                  <div className="text-xs text-blue-green mb-1">SOL says:</div>
-                  <div className="text-baby-blue text-sm">{lastResponse}</div>
+                  <div className="text-xs text-muted-foreground mb-1">SOL says:</div>
+                  <div className="text-sm">{lastResponse}</div>
                 </div>
                 {ttsSupported && (
                   <Button
                     onClick={() => isSpeaking ? stop() : speak(lastResponse)}
                     variant="ghost"
                     size="sm"
-                    className="ml-2 text-blue-green hover:text-blue-grotto"
+                    className="ml-2"
                   >
                     {isSpeaking ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
                   </Button>
@@ -310,7 +302,7 @@ export function VoiceCommand({ onChat, className = "" }: VoiceCommandProps) {
             </div>
           )}
 
-          <div className="text-xs text-blue-green/70">
+          <div className="text-xs text-muted-foreground">
             Use Wispr Flow in the text field above to speak to SOL. Try the Speech-to-Speech mode for real conversation!
           </div>
         </div>

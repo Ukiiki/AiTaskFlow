@@ -9,6 +9,7 @@ import { ProjectBoard } from "@/components/project-board";
 import { VoiceCommand } from "@/components/voice-command";
 import { FocusReminderPanel } from "@/components/focus-reminder-panel";
 import { BrainDump } from "@/components/brain-dump";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Settings, Keyboard, Volume2 } from "lucide-react";
@@ -63,23 +64,18 @@ export default function Dashboard() {
         />
       )}
 
-      {/* Menu Bar Simulation */}
-      <div className="fixed top-0 left-0 right-0 bg-navy-dark border-b border-navy-light px-4 py-2 flex items-center justify-between z-40">
+      {/* Clean Header Bar */}
+      <div className="fixed top-0 left-0 right-0 bg-background border-b border-border px-4 py-2 flex items-center justify-between z-40 backdrop-blur-sm bg-background/95">
         <div className="flex items-center space-x-3">
-          <div className="w-6 h-6 bg-blue-grotto rounded-full flex items-center justify-center">
-            <span className="text-navy text-xs">🧠</span>
+          <div className="w-6 h-6 bg-primary text-primary-foreground rounded-full flex items-center justify-center">
+            <span className="text-xs font-medium">S</span>
           </div>
-          <span className="text-sm font-medium text-baby-blue">FocusFlow</span>
+          <span className="text-sm font-medium">SOL Focus Assistant</span>
         </div>
-        <div className="flex items-center space-x-4 text-sm">
-          <span className="text-blue-green">{currentTask?.title || "No active task"}</span>
-          <span className="font-mono text-baby-blue">{timeRemaining}</span>
-          <button 
-            className="text-baby-blue hover:text-blue-green transition-colors"
-            onClick={() => setShowPiP(!showPiP)}
-          >
-            ⧉
-          </button>
+        <div className="flex items-center space-x-4">
+          <span className="text-sm text-muted-foreground">{currentTask?.title || "No active task"}</span>
+          <ThemeToggle />
+          <span className="font-mono text-sm">{timeRemaining}</span>
         </div>
       </div>
 
@@ -98,23 +94,22 @@ export default function Dashboard() {
           {/* Header */}
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h1 className="text-3xl font-bold text-baby-blue">Good afternoon, Chris</h1>
-              <p className="text-blue-green mt-1">Ready to tackle your priorities?</p>
+              <h1 className="text-3xl font-bold">Good afternoon, Chris</h1>
+              <p className="text-muted-foreground mt-1">Ready to tackle your priorities?</p>
             </div>
             <div className="flex items-center space-x-4">
               <Button 
                 variant="outline" 
                 onClick={() => setShowVoice(!showVoice)}
-                className="glass-effect border-blue-grotto/30 text-blue-green hover:bg-blue-grotto/20"
               >
                 <Volume2 className="w-4 h-4 mr-2" />
                 SOL
               </Button>
-              <Button variant="outline" className="glass-effect border-blue-grotto/30 text-blue-green hover:bg-blue-grotto/20">
+              <Button variant="outline">
                 <Settings className="w-4 h-4 mr-2" />
                 Settings
               </Button>
-              <Button className="bg-blue-grotto text-navy hover:bg-blue-green">
+              <Button>
                 <Keyboard className="w-4 h-4 mr-2" />
                 ⌘⇧F
               </Button>
@@ -123,8 +118,8 @@ export default function Dashboard() {
 
           {/* SOL Assistant Panel */}
           {showVoice && (
-            <div className="mb-8 glass-effect rounded-xl shadow-lg p-6">
-              <h3 className="text-lg font-semibold text-baby-blue mb-4">SOL - Your AI Assistant</h3>
+            <div className="mb-8 clean-card p-6">
+              <h3 className="text-lg font-semibold mb-4">SOL - Your AI Assistant</h3>
               <VoiceCommand onChat={(message) => {
                 console.log('Chat with SOL:', message);
               }} />
@@ -133,11 +128,11 @@ export default function Dashboard() {
 
           {/* Main Content */}
           <Tabs defaultValue="dashboard" className="w-full">
-            <TabsList className="glass-effect border-blue-grotto/30 mb-8">
-              <TabsTrigger value="dashboard" className="data-[state=active]:bg-blue-grotto/20">Dashboard</TabsTrigger>
-              <TabsTrigger value="projects" className="data-[state=active]:bg-blue-grotto/20">Project Board</TabsTrigger>
-              <TabsTrigger value="braindump" className="data-[state=active]:bg-blue-grotto/20">Brain Dump</TabsTrigger>
-              <TabsTrigger value="reminders" className="data-[state=active]:bg-blue-grotto/20">SOL Reminders</TabsTrigger>
+            <TabsList className="mb-8">
+              <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+              <TabsTrigger value="projects">Project Board</TabsTrigger>
+              <TabsTrigger value="braindump">Brain Dump</TabsTrigger>
+              <TabsTrigger value="reminders">SOL Reminders</TabsTrigger>
             </TabsList>
             
             <TabsContent value="dashboard">
