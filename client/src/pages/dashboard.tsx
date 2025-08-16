@@ -2,17 +2,20 @@ import { useState, useEffect } from "react";
 import { AIChatInterface } from "@/components/ai-chat";
 import { FocusTimer } from "@/components/focus-timer";
 import { PictureInPictureTimer } from "@/components/picture-in-picture-timer";
+import { PictureInPictureProjectBoard } from "@/components/picture-in-picture-project-board";
 import { FocusBanner } from "@/components/focus-banner";
 import { TaskList } from "@/components/task-list";
 import { StatsSection } from "@/components/stats-section";
 import { ProjectBoard } from "@/components/project-board";
 import { VoiceCommand } from "@/components/voice-command";
+import { VoiceSettings } from "@/components/voice-settings";
 import { FocusReminderPanel } from "@/components/focus-reminder-panel";
 import { BrainDump } from "@/components/brain-dump";
+import { FocusMode } from "@/components/focus-mode";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, Keyboard, Volume2 } from "lucide-react";
+import { Settings, Keyboard, Volume2, Focus, Monitor } from "lucide-react";
 import { useTasks } from "@/hooks/use-tasks";
 import { useTimer } from "@/hooks/use-timer";
 import { useFocusReminders } from "@/hooks/use-focus-reminders";
@@ -20,6 +23,8 @@ import { useFocusReminders } from "@/hooks/use-focus-reminders";
 export default function Dashboard() {
   const [showPiP, setShowPiP] = useState(false);
   const [showVoice, setShowVoice] = useState(false);
+  const [showProjectPiP, setShowProjectPiP] = useState(false);
+  const [showFocusMode, setShowFocusMode] = useState(false);
   const { tasks, currentTask, setCurrentTask, completeTask } = useTasks();
   const { timeRemaining, isRunning, startTimer, pauseTimer, resetTimer } = useTimer();
   const { startReminders, stopReminders } = useFocusReminders();
@@ -46,6 +51,26 @@ export default function Dashboard() {
 
   const totalFocusTime = "3h 24m"; // This would be calculated from focus sessions
   const productivityScore = Math.min(100, Math.round((completedTasksToday / Math.max(1, tasks.length)) * 100));
+
+  // Focus Mode takes over the entire screen
+  if (showFocusMode) {
+    return (
+      <FocusMode
+        currentTask={currentTask}
+        timeRemaining={timeRemaining}
+        isRunning={isRunning}
+        onStart={startTimer}
+        onPause={pauseTimer}
+        onComplete={() => {
+          if (currentTask) {
+            completeTask(currentTask.id);
+          }
+          resetTimer();
+        }}
+        onExit={() => setShowFocusMode(false)}
+      />
+    );
+  }
 
   return (
     <>
@@ -88,6 +113,13 @@ export default function Dashboard() {
         />
       )}
 
+      {/* Picture-in-Picture Project Board */}
+      {showProjectPiP && (
+        <PictureInPictureProjectBoard 
+          onClose={() => setShowProjectPiP(false)}
+        />
+      )}
+
       <div className="pt-16 min-h-screen">
         <div className="max-w-7xl mx-auto p-6">
           
@@ -105,9 +137,19 @@ export default function Dashboard() {
                 <Volume2 className="w-4 h-4 mr-2" />
                 SOL
               </Button>
-              <Button variant="outline">
-                <Settings className="w-4 h-4 mr-2" />
-                Settings
+              <Button 
+                variant="outline"
+                onClick={() => setShowProjectPiP(true)}
+              >
+                <Monitor className="w-4 h-4 mr-2" />
+                Project Board
+              </Button>
+              <Button 
+                onClick={() => setShowFocusMode(true)}
+                variant="outline"
+              >
+                <Focus className="w-4 h-4 mr-2" />
+                Focus Mode
               </Button>
               <Button>
                 <Keyboard className="w-4 h-4 mr-2" />
@@ -133,6 +175,7 @@ export default function Dashboard() {
               <TabsTrigger value="projects">Project Board</TabsTrigger>
               <TabsTrigger value="braindump">Brain Dump</TabsTrigger>
               <TabsTrigger value="reminders">SOL Reminders</TabsTrigger>
+              <TabsTrigger value="voice-settings">Voice Settings</TabsTrigger>
             </TabsList>
             
             <TabsContent value="dashboard">
@@ -194,6 +237,10 @@ export default function Dashboard() {
 
             <TabsContent value="reminders">
               <FocusReminderPanel />
+            </TabsContent>
+
+            <TabsContent value="voice-settings">
+              <VoiceSettings />
             </TabsContent>
           </Tabs>
 

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 
 export function useTimer(initialMinutes: number = 45) {
   const [timeLeft, setTimeLeft] = useState(initialMinutes * 60); // in seconds
+  const [totalTime] = useState(initialMinutes * 60); // Store original time for percentage calculations
   const [isRunning, setIsRunning] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -46,6 +47,7 @@ export function useTimer(initialMinutes: number = 45) {
   return {
     timeRemaining: formatTime(timeLeft),
     timeLeft,
+    totalTime,
     isRunning,
     startTimer,
     pauseTimer,

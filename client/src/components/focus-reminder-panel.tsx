@@ -37,9 +37,9 @@ export function FocusReminderPanel() {
 
   if (!isSupported) {
     return (
-      <Card className="glass-effect border-blue-grotto/30">
+      <Card className="clean-card">
         <CardContent className="p-6">
-          <p className="text-blue-green text-sm">
+          <p className="text-muted-foreground text-sm">
             Voice reminders not supported in this browser. Try Chrome or Safari.
           </p>
         </CardContent>
@@ -48,9 +48,9 @@ export function FocusReminderPanel() {
   }
 
   return (
-    <Card className="glass-effect border-blue-grotto/30">
+    <Card className="clean-card">
       <CardHeader>
-        <CardTitle className="text-baby-blue flex items-center space-x-2">
+        <CardTitle className="flex items-center space-x-2">
           <Bell className="w-5 h-5" />
           <span>SOL Focus Reminders</span>
         </CardTitle>
@@ -59,7 +59,7 @@ export function FocusReminderPanel() {
         
         {/* Enable/Disable */}
         <div className="flex items-center justify-between">
-          <Label htmlFor="reminders-enabled" className="text-blue-green">
+          <Label htmlFor="reminders-enabled">
             Enable Focus Reminders
           </Label>
           <Switch
@@ -73,7 +73,7 @@ export function FocusReminderPanel() {
           <>
             {/* Reminder Interval */}
             <div className="space-y-2">
-              <Label className="text-blue-green">
+              <Label>
                 Reminder Interval: {settings.intervalMinutes} minutes
               </Label>
               <Slider
@@ -84,7 +84,7 @@ export function FocusReminderPanel() {
                 step={5}
                 className="w-full"
               />
-              <div className="flex justify-between text-xs text-blue-green/70">
+              <div className="flex justify-between text-xs text-muted-foreground">
                 <span>5 min</span>
                 <span>30 min</span>
                 <span>60 min</span>
@@ -93,17 +93,17 @@ export function FocusReminderPanel() {
 
             {/* Aggressiveness Level */}
             <div className="space-y-2">
-              <Label className="text-blue-green">SOL's Reminder Style</Label>
+              <Label>SOL's Reminder Style</Label>
               <Select 
                 value={settings.aggressiveness} 
                 onValueChange={(value: 'gentle' | 'moderate' | 'firm') => 
                   setSettings({ ...settings, aggressiveness: value })
                 }
               >
-                <SelectTrigger className="bg-navy border-blue-grotto/50 text-baby-blue">
+                <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-navy border-blue-grotto/30">
+                <SelectContent>
                   <SelectItem value="gentle">Gentle - Friendly check-ins</SelectItem>
                   <SelectItem value="moderate">Moderate - Clear reminders</SelectItem>
                   <SelectItem value="firm">Firm - Direct commands</SelectItem>
@@ -112,19 +112,19 @@ export function FocusReminderPanel() {
             </div>
 
             {/* Current Status */}
-            <div className="p-3 bg-navy-dark/20 rounded-lg">
+            <div className="p-3 bg-muted/20 rounded-lg">
               <div className="flex items-center space-x-2 mb-2">
                 <div className={`w-2 h-2 rounded-full ${isTimerActive ? 'bg-green-400' : 'bg-red-400'}`}></div>
-                <span className="text-baby-blue text-sm font-medium">
+                <span className="text-sm font-medium">
                   {isTimerActive ? 'Active' : 'Inactive'}
                 </span>
               </div>
               {currentTask ? (
-                <p className="text-blue-green text-xs">
+                <p className="text-muted-foreground text-xs">
                   Monitoring: {currentTask.title}
                 </p>
               ) : (
-                <p className="text-blue-green/70 text-xs">
+                <p className="text-muted-foreground text-xs">
                   Start a focus session to activate reminders
                 </p>
               )}
@@ -135,7 +135,7 @@ export function FocusReminderPanel() {
               <Button
                 onClick={handleTestReminder}
                 variant="outline"
-                className="w-full border-blue-grotto/30 text-blue-green hover:bg-blue-grotto/10"
+                className="w-full"
               >
                 <Volume2 className="w-4 h-4 mr-2" />
                 Test Reminder Now
@@ -144,19 +144,21 @@ export function FocusReminderPanel() {
 
             {/* Custom Message */}
             <div className="space-y-2">
-              <Label className="text-blue-green">Send Custom Reminder</Label>
+              <Label>Send Custom Reminder</Label>
               <div className="flex space-x-2">
                 <Input
-                  placeholder="Type a custom message for SOL to say..."
                   value={customMessage}
                   onChange={(e) => setCustomMessage(e.target.value)}
-                  className="bg-navy border-blue-grotto/50 text-baby-blue"
-                  onKeyPress={(e) => e.key === 'Enter' && handleSendCustomReminder()}
+                  placeholder="Hey Chris, how's the focus going?"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      handleSendCustomReminder();
+                    }
+                  }}
                 />
                 <Button
                   onClick={handleSendCustomReminder}
                   disabled={!customMessage.trim()}
-                  className="bg-blue-grotto text-navy hover:bg-blue-green"
                 >
                   <MessageSquare className="w-4 h-4" />
                 </Button>
@@ -164,27 +166,27 @@ export function FocusReminderPanel() {
             </div>
 
             {/* Example Messages */}
-            <div className="p-3 bg-blue-grotto/10 rounded-lg">
-              <p className="text-xs text-blue-green mb-2">
+            <div className="p-3 bg-muted/10 rounded-lg">
+              <p className="text-xs text-muted-foreground mb-2">
                 <strong>Example {settings.aggressiveness} reminders:</strong>
               </p>
               <div className="space-y-1">
                 {settings.aggressiveness === 'gentle' && (
                   <>
-                    <p className="text-xs text-blue-green/80">"Hey, just checking in - are you still working on [task]?"</p>
-                    <p className="text-xs text-blue-green/80">"How's progress on [task] going?"</p>
+                    <p className="text-xs text-muted-foreground">"Hey, just checking in - are you still working on [task]?"</p>
+                    <p className="text-xs text-muted-foreground">"How's progress on [task] going?"</p>
                   </>
                 )}
                 {settings.aggressiveness === 'moderate' && (
                   <>
-                    <p className="text-xs text-blue-green/80">"Hey, are you working on [task]? You should be working on this right now."</p>
-                    <p className="text-xs text-blue-green/80">"Focus check - make sure you're working on [task]"</p>
+                    <p className="text-xs text-muted-foreground">"Hey, are you working on [task]? You should be working on this right now."</p>
+                    <p className="text-xs text-muted-foreground">"Focus check - make sure you're working on [task]"</p>
                   </>
                 )}
                 {settings.aggressiveness === 'firm' && (
                   <>
-                    <p className="text-xs text-blue-green/80">"Hey! You need to be working on [task] right now. Stay focused!"</p>
-                    <p className="text-xs text-blue-green/80">"Stop what you're doing and get back to [task]"</p>
+                    <p className="text-xs text-muted-foreground">"Hey! You need to be working on [task] right now. Stay focused!"</p>
+                    <p className="text-xs text-muted-foreground">"Stop what you're doing and get back to [task]"</p>
                   </>
                 )}
               </div>
