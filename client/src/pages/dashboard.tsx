@@ -15,7 +15,7 @@ import { FocusMode } from "@/components/focus-mode";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings, Keyboard, Volume2, Focus, Monitor } from "lucide-react";
+import { Settings, Keyboard, Volume2, Target, Monitor } from "lucide-react";
 import { useTasks } from "@/hooks/use-tasks";
 import { useTimer } from "@/hooks/use-timer";
 import { useFocusReminders } from "@/hooks/use-focus-reminders";
@@ -25,6 +25,7 @@ export default function Dashboard() {
   const [showVoice, setShowVoice] = useState(false);
   const [showProjectPiP, setShowProjectPiP] = useState(false);
   const [showFocusMode, setShowFocusMode] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const { tasks, currentTask, setCurrentTask, completeTask } = useTasks();
   const { timeRemaining, isRunning, startTimer, pauseTimer, resetTimer } = useTimer();
   const { startReminders, stopReminders } = useFocusReminders();
@@ -139,21 +140,33 @@ export default function Dashboard() {
               </Button>
               <Button 
                 variant="outline"
-                onClick={() => setShowProjectPiP(true)}
+                onClick={() => {
+                  console.log('Opening project board...');
+                  setShowProjectPiP(true);
+                }}
               >
                 <Monitor className="w-4 h-4 mr-2" />
                 Project Board
               </Button>
               <Button 
-                onClick={() => setShowFocusMode(true)}
+                variant="outline"
+                onClick={() => {
+                  console.log('Opening settings...');
+                  setShowSettings(!showSettings);
+                }}
+              >
+                <Settings className="w-4 h-4 mr-2" />
+                Settings
+              </Button>
+              <Button 
+                onClick={() => {
+                  console.log('Entering focus mode...');
+                  setShowFocusMode(true);
+                }}
                 variant="outline"
               >
-                <Focus className="w-4 h-4 mr-2" />
+                <Target className="w-4 h-4 mr-2" />
                 Focus Mode
-              </Button>
-              <Button>
-                <Keyboard className="w-4 h-4 mr-2" />
-                ⌘⇧F
               </Button>
             </div>
           </div>
@@ -165,6 +178,32 @@ export default function Dashboard() {
               <VoiceCommand onChat={(message) => {
                 console.log('Chat with SOL:', message);
               }} />
+            </div>
+          )}
+
+          {/* Settings Panel */}
+          {showSettings && (
+            <div className="mb-8 clean-card p-6">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-lg font-semibold">Settings</h3>
+                <Button onClick={() => setShowSettings(false)} variant="ghost" size="sm">
+                  <span className="text-xl">×</span>
+                </Button>
+              </div>
+              <Tabs defaultValue="voice" className="w-full">
+                <TabsList className="mb-6">
+                  <TabsTrigger value="voice">Voice Settings</TabsTrigger>
+                  <TabsTrigger value="reminders">SOL Reminders</TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="voice">
+                  <VoiceSettings />
+                </TabsContent>
+                
+                <TabsContent value="reminders">
+                  <FocusReminderPanel />
+                </TabsContent>
+              </Tabs>
             </div>
           )}
 
